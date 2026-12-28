@@ -1,0 +1,2641 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffcc00">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Entrenador PDS — Ruta Tipo A y Tipo B</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f0e8;
+      --surface-low: #f2ede5;
+      --surface: #eee9e0;
+      --surface-high: #e5dfd5;
+      --white: #ffffff;
+      --ink: #1a1a1a;
+      --ink-muted: #4a4a4a;
+      --outline: #1a1a1a;
+      --outline-soft: #d0cbc3;
+
+      --yellow: #ffcc00;
+      --red: #e63b2e;
+      --blue: #0055ff;
+      --positive: #0d7a3e;
+      --positive-bg: #dff5e8;
+      --warning: #8a6200;
+      --warning-bg: #fff5cc;
+      --error: #cc0000;
+      --error-bg: #fde8e8;
+
+      --data-1: #e63b2e;
+      --data-2: #0055ff;
+      --data-context: #a7a096;
+
+      --font-head: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+      --border: 2.5px solid var(--outline);
+      --border-sm: 2px solid var(--outline);
+      --shadow: 4px 4px 0 var(--outline);
+      --shadow-sm: 2.5px 2.5px 0 var(--outline);
+      --radius: 4px;
+
+      --nav-height: 68px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select { font-family: inherit; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+    /* App container */
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 14px calc(var(--nav-height) + 24px) 14px;
+      display: grid;
+      gap: 16px;
+    }
+
+    /* Compact Sticky HUD Header */
+    .hud-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      border-bottom: 3px solid var(--outline);
+      padding: 10px 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: clamp(1.05rem, 3.8vw, 1.45rem);
+      letter-spacing: -0.02em;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      background: var(--yellow);
+      border: var(--border-sm);
+      padding: 2px 7px;
+      font-size: 0.78em;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: var(--white);
+      border: var(--border-sm);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hud-pill.is-xp { background: var(--yellow); }
+
+    .hud-lbl {
+      font-family: var(--font-head);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-pill.is-xp .hud-lbl { color: var(--ink); }
+
+    .hud-val {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    /* Desktop Top Nav / Mobile Fixed Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--white);
+      border-top: 3px solid var(--outline);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      height: var(--nav-height);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .nav-item {
+      border: none;
+      border-right: 1.5px solid var(--outline-soft);
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-head);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      padding: 6px 4px;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .nav-item:last-child { border-right: none; }
+    .nav-item.active {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    /* Cards & Blocks */
+    .card {
+      background: var(--white);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .card-soft {
+      background: var(--surface-low);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .accent-blue { border-top: 6px solid var(--blue); }
+    .accent-yellow { border-top: 6px solid var(--yellow); }
+    .accent-red { border-top: 6px solid var(--red); }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2.5px solid var(--outline);
+      padding-bottom: 8px;
+    }
+
+    .section-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .chip {
+      font-family: var(--font-head);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border: var(--border-sm);
+      border-radius: var(--radius);
+      background: var(--ink);
+      color: var(--white);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chip-blue { background: var(--blue); color: var(--white); }
+    .chip-yellow { background: var(--yellow); color: var(--ink); }
+    .chip-red { background: var(--red); color: var(--white); }
+    .chip-green { background: var(--positive-bg); color: var(--positive); }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 16px;
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--white);
+      color: var(--ink);
+      transition: transform 100ms ease, background-color 100ms ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; box-shadow: none; }
+    .btn-primary { background: var(--yellow); color: var(--ink); }
+    .btn-blue { background: var(--blue); color: var(--white); }
+    .btn-green { background: var(--positive); color: var(--white); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.74rem; }
+
+    /* Path / Units View */
+    .units-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .unit-card {
+      background: var(--surface-low);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .unit-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .unit-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin: 0;
+    }
+
+    .unit-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    .lessons-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .lesson-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--white);
+      border: var(--border-sm);
+      border-radius: var(--radius);
+      padding: 12px;
+      min-height: 54px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 100ms ease, background-color 100ms ease;
+    }
+
+    .lesson-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+    .lesson-btn.is-done { background: var(--positive-bg); }
+    .lesson-btn.is-active { background: var(--warning-bg); }
+
+    .lesson-btn-left {
+      display: grid;
+      gap: 3px;
+    }
+
+    .lesson-btn-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .lesson-btn-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .lesson-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border: var(--border-sm);
+      background: var(--surface);
+      white-space: nowrap;
+    }
+
+    /* Lesson Player (Step-by-step Theory + Step-by-step Exercise) */
+    .player-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .progress-wrap {
+      flex: 1 1 180px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-head);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .progress-track {
+      height: 14px;
+      border: var(--border-sm);
+      background: var(--surface-high);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--blue);
+      transition: width 220ms ease;
+    }
+
+    .phase-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .phase-pill {
+      text-align: center;
+      padding: 7px 10px;
+      border: var(--border-sm);
+      font-family: var(--font-head);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--surface);
+      color: var(--ink-muted);
+    }
+
+    .phase-pill.current {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .phase-pill.done {
+      background: var(--positive-bg);
+      color: var(--positive);
+    }
+
+    .math-box {
+      background: var(--surface);
+      border-left: 5px solid var(--blue);
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-size: 1rem;
+    }
+
+    .theory-card-body {
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    .theory-keypoint {
+      background: var(--warning-bg);
+      border: var(--border-sm);
+      border-left: 6px solid var(--yellow);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+
+    /* Visual SVG Box */
+    .viz-frame {
+      background: var(--white);
+      border: var(--border-sm);
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .viz-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-head);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .viz-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Options */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .option-card {
+      text-align: left;
+      padding: 12px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 54px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 100ms ease, background-color 100ms ease;
+    }
+
+    .option-card:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+    .option-card.selected { background: var(--yellow); }
+    .option-card.correct { background: var(--positive-bg); outline: 3px solid var(--positive); }
+    .option-card.wrong { background: var(--error-bg); outline: 3px solid var(--error); }
+    .option-card:disabled { cursor: default; }
+
+    .option-key {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.85rem;
+      min-width: 28px;
+      height: 28px;
+      border: var(--border-sm);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .option-body {
+      font-size: 0.94rem;
+      line-height: 1.45;
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    /* Feedback */
+    .feedback-box {
+      border: var(--border);
+      padding: 12px;
+      display: none;
+      gap: 6px;
+    }
+
+    .feedback-box.visible { display: grid; }
+    .feedback-box.is-ok { background: var(--positive-bg); border-left: 7px solid var(--positive); }
+    .feedback-box.is-err { background: var(--error-bg); border-left: 7px solid var(--error); }
+
+    .feedback-title {
+      margin: 0;
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .feedback-box.is-ok .feedback-title { color: var(--positive); }
+    .feedback-box.is-err .feedback-title { color: var(--error); }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 2px solid var(--outline-soft);
+    }
+
+    /* Lab & Controls */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .field-group { display: grid; gap: 4px; }
+    .field-label {
+      font-family: var(--font-head);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+    .mono-val { font-family: var(--font-mono); color: var(--blue); font-weight: 600; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    select.styled-select, input.styled-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 500;
+      min-height: 44px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    .formula-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 540px;
+    }
+    .formula-table th {
+      text-align: left;
+      font-family: var(--font-head);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      background: var(--surface-high);
+      padding: 8px;
+      border-bottom: 2.5px solid var(--outline);
+    }
+    .formula-table td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--outline-soft);
+      vertical-align: top;
+    }
+
+    .glossary-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: var(--white);
+      border: var(--border-sm);
+      padding: 10px 12px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .glossary-term {
+      font-family: var(--font-head);
+      font-weight: 700;
+      color: var(--blue);
+      font-size: 0.96rem;
+    }
+
+    .summary-card {
+      background: var(--yellow);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--white);
+      border: var(--border-sm);
+      padding: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Desktop enhancements */
+    @media (min-width: 860px) {
+      .app-shell {
+        padding: 18px 24px 36px 24px;
+      }
+      .bottom-nav {
+        position: static;
+        border: var(--border);
+        box-shadow: var(--shadow-sm);
+        border-radius: var(--radius);
+        height: auto;
+      }
+      .nav-item {
+        flex-direction: row;
+        padding: 12px 14px;
+        font-size: 0.78rem;
+        gap: 8px;
+      }
+      .options-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .lab-grid {
+        grid-template-columns: 320px 1fr;
+        align-items: start;
+      }
+      .units-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Compact HUD -->
+    <header class="hud-header">
+      <div class="brand-row">
+        <h1 class="brand-title">
+          <span class="brand-mark">PDS</span>
+          <span>Señales y Fourier</span>
+        </h1>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn btn-sm" id="btn-refill" onclick="refillHearts()" title="Recargar vidas">+ Vidas</button>
+          <button type="button" class="btn btn-sm" id="btn-backup" onclick="toggleBackupPanel()" title="Guardar o restaurar progreso">Progreso</button>
+        </div>
+      </div>
+
+      <div class="hud-strip" aria-label="Indicadores de progreso">
+        <div class="hud-pill is-xp">
+          <span class="hud-lbl">XP Total</span>
+          <span class="hud-val" id="hud-xp">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-lbl">Racha</span>
+          <span class="hud-val" id="hud-streak">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-lbl">Vidas</span>
+          <span class="hud-val" id="hud-hearts">5 / 5</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-lbl">Dominio</span>
+          <span class="hud-val" id="hud-mastery">0%</span>
+        </div>
+      </div>
+
+      <!-- Backup / Reset drawer (hidden by default) -->
+      <div id="backup-panel" class="card-soft hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:0.88rem;">Respaldo de progreso (localStorage)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="exportProgress()">Exportar JSON</button>
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Importar JSON
+              <input type="file" accept="application/json" style="display:none;" onchange="importProgress(event)">
+            </label>
+            <button type="button" class="btn btn-sm" id="btn-reset" onclick="handleReset(this)">Reiniciar</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation (Bottom bar on mobile, top bar on desktop) -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-item active" id="nav-aprender" onclick="switchTab('aprender')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>Aprender</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-simulacro" onclick="switchTab('simulacro')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Tipo A/B</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-lab" onclick="switchTab('lab')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Laboratorio</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-referencia" onclick="switchTab('referencia')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Glosario</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: APRENDER (RUTA DE UNIDADES + REPRODUCTOR DE LECCIÓN) -->
+    <main id="tab-aprender">
+      <!-- Subview A: Units Path -->
+      <section id="subview-path">
+        <div class="card accent-yellow" style="margin-bottom:14px;">
+          <div class="section-head">
+            <h2 class="section-title">Ruta de Estudio Paso a Paso</h2>
+            <span class="chip chip-yellow" id="path-badge">0 / 12 Lecciones</span>
+          </div>
+          <p style="margin:0; font-size:0.92rem; color:var(--ink-muted);">
+            Cada lección tiene <strong>2 fases</strong>: primero comprendes el tema con tarjetas visuales paso a paso, y luego resuelves un problema de examen guiado paso a paso.
+          </p>
+        </div>
+        <div id="units-grid" class="units-grid"></div>
+      </section>
+
+      <!-- Subview B: Active Lesson Player -->
+      <section id="subview-player" class="hidden">
+        <div class="card accent-blue" id="player-card">
+          <div class="player-topbar">
+            <button type="button" class="btn btn-sm" onclick="closePlayer()">← Unidades</button>
+            <div class="progress-wrap">
+              <div class="progress-labels">
+                <span id="player-unit-lbl">Unidad 1</span>
+                <span id="player-step-lbl">Paso 1 / 5</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="player-progress-fill" style="width:20%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phase-pills">
+            <div class="phase-pill current" id="pill-theory">1. Comprende el tema</div>
+            <div class="phase-pill" id="pill-practice">2. Resuelve paso a paso</div>
+          </div>
+
+          <div id="player-badges" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          <h2 class="section-title" id="player-title">Título de lección</h2>
+
+          <!-- PHASE 1: STEP-BY-STEP THEORY -->
+          <div id="phase-theory" style="display:grid; gap:12px;">
+            <div class="card-soft">
+              <span class="chip chip-blue" id="theory-kicker">Concepto 1 de 2</span>
+              <h3 style="margin:0; font-family:var(--font-head); font-size:1.08rem;" id="theory-heading"></h3>
+              <div class="theory-card-body" id="theory-body"></div>
+              <div class="math-box hidden" id="theory-math"></div>
+              <div class="theory-keypoint" id="theory-tip"></div>
+            </div>
+
+            <div class="viz-frame" id="theory-viz-frame">
+              <div class="viz-head">
+                <span id="theory-viz-title">Esquema visual</span>
+                <span id="theory-viz-sub">Apoyo conceptual</span>
+              </div>
+              <svg id="theory-svg" class="viz-svg" viewBox="0 0 640 190"></svg>
+            </div>
+
+            <div class="action-row">
+              <button type="button" class="btn" id="btn-theory-prev" onclick="prevTheoryCard()">← Anterior</button>
+              <button type="button" class="btn btn-primary" id="btn-theory-next" onclick="nextTheoryCard()">Siguiente →</button>
+            </div>
+          </div>
+
+          <!-- PHASE 2: STEP-BY-STEP EXERCISE -->
+          <div id="phase-practice" class="hidden" style="display:grid; gap:12px;">
+            <div class="card-soft">
+              <p style="margin:0; font-weight:600;" id="ex-stem"></p>
+              <div class="math-box" id="ex-math"></div>
+            </div>
+
+            <div class="viz-frame" id="ex-viz-frame">
+              <div class="viz-head">
+                <span id="ex-viz-title">Gráfica del problema</span>
+                <span id="ex-viz-sub">Referencia</span>
+              </div>
+              <svg id="ex-svg" class="viz-svg" viewBox="0 0 640 190"></svg>
+            </div>
+
+            <div style="display:grid; gap:8px;">
+              <span class="chip chip-yellow" id="ex-step-kicker">Paso 1</span>
+              <h3 style="margin:0; font-family:var(--font-head); font-size:1.05rem;" id="ex-question"></h3>
+              <div class="options-grid" id="ex-options"></div>
+            </div>
+
+            <div class="feedback-box" id="ex-feedback">
+              <h4 class="feedback-title" id="ex-fb-title"></h4>
+              <div id="ex-fb-body"></div>
+            </div>
+
+            <div id="ex-hint-box" class="theory-keypoint hidden"></div>
+
+            <div class="action-row">
+              <button type="button" class="btn btn-sm" onclick="toggleHint()">Pista</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btn-check" onclick="checkAnswer()" disabled>Comprobar</button>
+                <button type="button" class="btn btn-blue hidden" id="btn-next-step" onclick="nextExerciseStep()">Siguiente →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- LESSON SUMMARY -->
+          <div id="phase-summary" class="summary-card hidden">
+            <span class="chip">Lección Completada</span>
+            <h2 class="section-title" id="sum-title">¡Excelente!</h2>
+            <p style="margin:0;" id="sum-desc">Dominaste la teoría y los pasos de resolución.</p>
+            <div class="summary-stats">
+              <div class="stat-tile">
+                <div class="hud-lbl">XP Ganado</div>
+                <div class="hud-val" id="sum-xp">+30</div>
+              </div>
+              <div class="stat-tile">
+                <div class="hud-lbl">Precisión</div>
+                <div class="hud-val" id="sum-acc">100%</div>
+              </div>
+              <div class="stat-tile">
+                <div class="hud-lbl">Racha</div>
+                <div class="hud-val" id="sum-streak">1</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-blue" onclick="goNextLesson()">Siguiente Lección →</button>
+              <button type="button" class="btn" onclick="replayLesson()">Repetir</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: SIMULACRO TIPO A / TIPO B -->
+    <section id="tab-simulacro" class="hidden">
+      <div class="card accent-red">
+        <div class="section-head">
+          <h2 class="section-title">Preparación Examen Tipo A y Tipo B</h2>
+          <span class="chip chip-red">Modo Examen</span>
+        </div>
+        <p style="margin:0; font-size:0.94rem; color:var(--ink-muted);">
+          Elige el formato de examen que quieres practicar. Se filtrará una ruta directa con las lecciones y reactivos clave de ese tipo de examen.
+        </p>
+
+        <div class="units-grid">
+          <div class="unit-card">
+            <div class="unit-meta">
+              <span class="chip chip-blue">Examen Tipo A</span>
+              <span class="lesson-badge">6 Lecciones Clave</span>
+            </div>
+            <h3 class="unit-title">Conceptos, LTI, STF, Paridad y DTFS</h3>
+            <p class="unit-desc">
+              Cubre clasificación de señales (continuo/discreto, analógica/digital, determinística/aleatoria), causalidad, memoria, linealidad, invarianza, $\omega_0$, simetría par/impar y Serie de Fourier Discreta.
+            </p>
+            <button type="button" class="btn btn-blue" onclick="startExamTrack('A')">Iniciar Ruta Tipo A →</button>
+          </div>
+
+          <div class="unit-card">
+            <div class="unit-meta">
+              <span class="chip chip-yellow">Examen Tipo B</span>
+              <span class="lesson-badge">7 Lecciones Clave</span>
+            </div>
+            <h3 class="unit-title">LTI, Tren de Pulsos, Sampling y Transformada</h3>
+            <p class="unit-desc">
+              Enfocado en superposición e invarianza, cálculo de $C_n$ en tren de pulsos, espectros $|C_n|$ y $\theta_n$, paso al límite $T \to \infty$, función $\text{Sa}(x)$, propiedades de TF y transformada inversa con fase (Problema 5).
+            </p>
+            <button type="button" class="btn btn-primary" onclick="startExamTrack('B')">Iniciar Ruta Tipo B →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LABORATORIO DE ESPECTROS -->
+    <section id="tab-lab" class="hidden">
+      <div class="card accent-blue">
+        <div class="section-head">
+          <h2 class="section-title">Laboratorio Interactivo de Espectros</h2>
+          <span class="chip chip-blue">SEF ↔ TF</span>
+        </div>
+        <p style="margin:0; font-size:0.9rem; color:var(--ink-muted);">
+          Mueve los controles para ver cómo al aumentar $T$ las líneas discretas se acercan hasta formar el espectro continuo $|F(\omega)|$, y cómo un desplazamiento $t_0$ inclina la fase $\theta(\omega) = -\omega t_0$.
+        </p>
+
+        <div class="lab-grid">
+          <div class="card-soft">
+            <div class="field-group">
+              <label class="field-label" for="lab-mode">Régimen de análisis</label>
+              <select id="lab-mode" class="styled-select" onchange="updateLab()">
+                <option value="sef">Periódica (SEF · Espectro Discreto)</option>
+                <option value="tf">No Periódica (TF · T → ∞, Continuo)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="lab-amp">
+                <span>Amplitud $A$</span>
+                <span class="mono-val" id="val-amp">2.0</span>
+              </label>
+              <input type="range" id="lab-amp" min="1" max="5" step="0.5" value="2" oninput="updateLab()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="lab-tau">
+                <span>Ancho del pulso $\tau$ (s)</span>
+                <span class="mono-val" id="val-tau">1.00 s</span>
+              </label>
+              <input type="range" id="lab-tau" min="0.5" max="2.5" step="0.25" value="1" oninput="updateLab()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="lab-period">
+                <span>Periodo $T$ (s)</span>
+                <span class="mono-val" id="val-period">4.0 s</span>
+              </label>
+              <input type="range" id="lab-period" min="2" max="12" step="1" value="4" oninput="updateLab()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="lab-shift">
+                <span>Desplazamiento $t_0$ (s)</span>
+                <span class="mono-val" id="val-shift">0.00 s</span>
+              </label>
+              <input type="range" id="lab-shift" min="-1.5" max="1.5" step="0.25" value="0" oninput="updateLab()">
+            </div>
+            <div class="theory-keypoint" id="lab-readout"></div>
+          </div>
+
+          <div style="display:grid; gap:12px;">
+            <div class="viz-frame">
+              <div class="viz-head"><span>Tiempo: $f(t)$</span><span>Pulso rectangular</span></div>
+              <svg id="lab-svg-time" class="viz-svg" viewBox="0 0 640 160"></svg>
+            </div>
+            <div class="viz-frame">
+              <div class="viz-head"><span>Magnitud: $|C_n|$ o $|F(\omega)|$</span><span>Envolvente $\text{Sa}(x)$</span></div>
+              <svg id="lab-svg-mag" class="viz-svg" viewBox="0 0 640 180"></svg>
+            </div>
+            <div class="viz-frame">
+              <div class="viz-head"><span>Fase: $\theta_n$ o $\theta(\omega)$</span><span>$-\pi$ a $+\pi$</span></div>
+              <svg id="lab-svg-phase" class="viz-svg" viewBox="0 0 640 150"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GLOSARIO Y FORMULARIO -->
+    <section id="tab-referencia" class="hidden">
+      <div class="card accent-yellow">
+        <div class="section-head">
+          <h2 class="section-title">Formulario y Glosario del Temario</h2>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-ref-formulas" onclick="switchRefSub('formulas')">Formulario</button>
+            <button type="button" class="btn btn-sm" id="btn-ref-glossary" onclick="switchRefSub('glossary')">Glosario</button>
+          </div>
+        </div>
+
+        <div id="ref-formulas" class="table-wrap">
+          <table class="formula-table">
+            <thead>
+              <tr>
+                <th>Tema</th>
+                <th>Expresión Matemática</th>
+                <th>Criterio de Examen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Sistema LTI</strong></td>
+                <td>$\mathcal{T}[a x_1 + b x_2] = a y_1 + b y_2$<br>$\mathcal{T}[x(t - t_0)] = y(t - t_0)$</td>
+                <td>Lineal (aditividad + homogeneidad) e invariante en el tiempo. $y=ax+b$ ($b\neq 0$) o $y=x^2$ no son lineales.</td>
+              </tr>
+              <tr>
+                <td><strong>Causalidad y Memoria</strong></td>
+                <td>Causal: $y(t_0)$ solo usa $x(t)$ con $t \le t_0$<br>Sin memoria: solo usa $x(t_0)$</td>
+                <td>Todo sistema sin memoria es causal. Bobinas, capacitores, derivadores e integradores tienen memoria.</td>
+              </tr>
+              <tr>
+                <td><strong>Serie Trigonométrica (STF)</strong></td>
+                <td>$f(t) = a_0 + \sum_{n=1}^\infty [a_n\cos(n\omega_0 t) + b_n\sin(n\omega_0 t)]$<br>$\omega_0 = \frac{2\pi}{T}$</td>
+                <td>Par ($f(t)=f(-t)$) $\implies b_n=0$. Impar ($f(t)=-f(-t)$) $\implies a_0=0, a_n=0$.</td>
+              </tr>
+              <tr>
+                <td><strong>Serie Exponencial (SEF)</strong></td>
+                <td>$f(t) = \sum_{n=-\infty}^\infty C_n e^{jn\omega_0 t}$<br>$C_n = \frac{1}{T}\int_{t_0}^{t_0+T} f(t)e^{-jn\omega_0 t}dt$</td>
+                <td>$C_n = \frac{1}{2}(a_n - jb_n)$. $|C_n|$ es par y $\theta_n$ es impar para señales reales.</td>
+              </tr>
+              <tr>
+                <td><strong>Tren de Pulsos y $\text{Sa}(x)$</strong></td>
+                <td>$\text{Sa}(x) = \frac{\sin(x)}{x}, \quad \text{Sa}(0)=1$<br>$C_n = \frac{A\tau}{T}\text{Sa}\left(\frac{n\omega_0\tau}{2}\right)$</td>
+                <td>$\text{Sa}(x)=0$ en múltiplos enteros de $\pi$ ($x \neq 0$).</td>
+              </tr>
+              <tr>
+                <td><strong>Transformada de Fourier</strong></td>
+                <td>$F(\omega) = \int_{-\infty}^\infty f(t)e^{-j\omega t}dt$<br>$f(t) = \frac{1}{2\pi}\int_{-\infty}^\infty F(\omega)e^{j\omega t}d\omega$</td>
+                <td>Caso $T\to\infty$: espectro continuo. $f(t-t_0) \leftrightarrow F(\omega)e^{-j\omega t_0}$ conserva $|F(\omega)|$ y suma $-\omega t_0$ a la fase.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="ref-glossary" class="hidden" style="display:grid; gap:10px;">
+          <input type="search" id="glossary-search" class="styled-input" placeholder="Buscar término (ej. causal, sampling, paridad, transductor...)" oninput="filterGlossary()">
+          <div id="glossary-list" class="glossary-grid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================================================
+       CURRICULUM DATA: 4 UNIDADES, 12 LECCIONES (TEORÍA PASO A PASO + EJERCICIOS)
+       ========================================================================= */
+    const UNITS = [
+      {
+        id: 'u1',
+        code: 'Unidad 1',
+        title: 'Señales y Sistemas Fundamentales',
+        examTag: 'Tipo A',
+        desc: 'Qué es una señal y un sistema, tiempo continuo vs discreto, analógica vs digital, determinística vs aleatoria.',
+        lessons: [
+          {
+            id: 'u1_l1',
+            title: 'Señales, Sistemas y Transductores',
+            examTypes: ['Tipo A'],
+            theory: [
+              {
+                heading: '¿Qué es una señal y qué es un sistema?',
+                body: 'Una <strong>señal</strong> es cualquier cantidad física cuya magnitud varía en función de una o más variables independientes (tiempo, espacio, temperatura) y transmite información útil. Un <strong>sistema</strong> transforma señales de excitación (entrada) en respuestas (salida).',
+                math: `x(t) \\;\\longrightarrow\\; \\boxed{\\text{Sistema } \\mathcal{T}[\\cdot]} \\;\\longrightarrow\\; y(t)`,
+                tip: 'Ejemplos clave: voz (presión vs tiempo y posición), imagen a color (2D con 3 canales: R, G, B), video (3D: x, y, t).'
+              },
+              {
+                heading: 'Transductores: Sensores vs Actuadores',
+                body: 'Un <strong>transductor</strong> convierte una forma de energía en otra. Un <strong>sensor</strong> detecta energía física (temperatura, fuerza, luz) y la vuelve señal electrónica (ej. termopar, micrófono, fotodiodo). Un <strong>actuador</strong> hace lo opuesto: recibe señal eléctrica y produce salida física (ej. LED, ventilador, pantalla).',
+                math: `\\text{Física} \\xrightarrow{\\text{Sensor}} \\text{Eléctrica} \\qquad \\text{Eléctrica} \\xrightarrow{\\text{Actuador}} \\text{Física}`,
+                tip: 'Pregunta frecuente Tipo A: distinguir sensor (entrada física → salida eléctrica) de actuador (entrada eléctrica → salida física).'
+              }
+            ],
+            vizType: 'lti_block',
+            vizParams: { label: 'Excitación → Respuesta', linear: true },
+            stem: 'En un sistema de monitoreo médico automatizado, un micrófono piezoeléctrico capta latidos cardíacos, un programa analiza la señal digitalizada y enciende un LED de alerta.',
+            math: `\\text{Latido} \\xrightarrow{\\text{Micrófono}} x(t) \\xrightarrow{\\text{Software}} y[n] \\xrightarrow{\\text{LED}} \\text{Alerta}`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Identificar el sensor',
+                question: '¿Qué elemento de la cadena actúa como sensor?',
+                options: [
+                  'El LED de alerta, porque emite luz al usuario',
+                  'El micrófono piezoeléctrico, porque convierte energía acústica/mecánica en señal eléctrica',
+                  'El programa de computadora, porque calcula el ritmo',
+                  'La señal de latido antes de ser medida'
+                ],
+                correct: 1,
+                hint: 'Un sensor convierte una magnitud física (presión/fuerza) en información legible electrónicamente.',
+                explanation: 'Correcto. El micrófono (como el termopar o fotodiodo) es un sensor.'
+              },
+              {
+                kicker: 'Paso 2 · Identificar el actuador',
+                question: '¿Qué dispositivo funciona como actuador?',
+                options: [
+                  'El LED, porque recibe una señal eléctrica y produce una salida física luminosa',
+                  'El micrófono piezoeléctrico',
+                  'La variable independiente tiempo $t$',
+                  'La señal digitalizada $x[n]$'
+                ],
+                correct: 0,
+                hint: 'El actuador opera en sentido opuesto al sensor.',
+                explanation: 'Exacto. LEDs, pantallas, ventiladores y estufas son ejemplos clásicos de actuadores.'
+              },
+              {
+                kicker: 'Paso 3 · Clasificar una señal de video a color',
+                question: 'Si el sistema además grabara video a color, ¿cómo se clasifica esa señal según sus dimensiones y canales?',
+                options: [
+                  'Unidimensional y escalar',
+                  'Bidimensional y determinística',
+                  'Tridimensional ($x, y, t$) y vectorial de 3 canales (rojo, verde, azul)',
+                  'Discreta en amplitud con solo 2 valores'
+                ],
+                correct: 2,
+                hint: 'Una imagen a color es 2D con 3 canales; al agregar el tiempo $t$ (cuadros), pasa a 3 dimensiones.',
+                explanation: 'Muy bien. El video a color es multidimensional (3D: $x,y,t$) y vectorial ($u_r, u_v, u_a$).'
+              }
+            ]
+          },
+          {
+            id: 'u1_l2',
+            title: 'Continuo vs Discreto y Analógica vs Digital',
+            examTypes: ['Tipo A'],
+            theory: [
+              {
+                heading: 'Tiempo Continuo x(t) vs Tiempo Discreto x[n]',
+                body: 'Una señal en <strong>tiempo continuo</strong> $x(t)$ está definida para todo instante $t$ y valores intermedios. Una señal en <strong>tiempo discreto</strong> $x[n]$ solo existe en instantes discretos (se obtiene por <em>muestreo</em>).',
+                math: `\\text{Continuidad en } a: \\; \\lim_{t \\to a^-} x(t) = \\lim_{t \\to a^+} x(t)`,
+                tip: 'Cuidado: una señal en tiempo continuo puede ser discontinua a saltos (como un escalón). No confundas "tiempo continuo" con "función continua".'
+              },
+              {
+                heading: 'Analógica vs Digital y Cuantizada',
+                body: 'Una señal <strong>analógica</strong> es continua en tiempo y continua en amplitud. Una señal <strong>digital</strong> es discreta en tiempo y discreta en amplitud (en la guía: típicamente restringida a dos niveles binarios; muestreada y cuantizada).',
+                math: `\\text{Analógica} \\xrightarrow{\\text{Muestreo}} \\text{Tiempo Discreto} \\xrightarrow{\\text{Cuantización}} \\text{Digital}`,
+                tip: 'Si una señal es continua en tiempo pero con amplitudes en niveles discretos, se llama señal cuantizada.'
+              }
+            ],
+            vizType: 'pulse_train',
+            vizParams: {},
+            stem: 'Un sensor de temperatura entrega un voltaje continuo entre $0\\text{ V}$ y $5\\text{ V}$. Luego un convertidor toma muestras cada $10\\text{ ms}$ y las redondea a niveles discretos.',
+            math: `x(t) \\in [0, 5]\\text{ V} \\;\\longrightarrow\\; x[n] = x(nT_s) \\;\\longrightarrow\\; x_q[n]`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Clasificar la salida directa del sensor',
+                question: 'Antes de entrar al convertidor, ¿qué tipo de señal es $x(t)$?',
+                options: [
+                  'Digital, porque varía con el tiempo',
+                  'Analógica, porque es continua en tiempo y continua en amplitud',
+                  'Discreta en tiempo y cuantizada',
+                  'Vectorial de 3 canales'
+                ],
+                correct: 1,
+                hint: 'Revisa la definición de señal analógica en la sección II.A de la guía.',
+                explanation: 'Correcto. Continua en tiempo + continua en amplitud = señal analógica.'
+              },
+              {
+                kicker: 'Paso 2 · Proceso de tiempo continuo a discreto',
+                question: '¿Cómo se llama el proceso mediante el cual se obtiene $x[n]$ a partir de $x(t)$ tomando valores en instantes específicos?',
+                options: [
+                  'Cuantización',
+                  'Muestreo',
+                  'Superposición',
+                  'Integración'
+                ],
+                correct: 1,
+                hint: 'La cuantización discretiza la amplitud; el tiempo se discretiza con...',
+                explanation: 'Exacto. El muestreo convierte tiempo continuo en tiempo discreto.'
+              },
+              {
+                kicker: 'Paso 3 · Condición de continuidad matemática',
+                question: 'Si $x(t)$ tuviera un salto brusco en $t = 2$, ¿qué condición falla en ese punto?',
+                options: [
+                  '$\\lim_{t \\to 2^-} x(t) = \\lim_{t \\to 2^+} x(t)$',
+                  '$x(t) = x(t + T)$',
+                  '$x(t) = -x(-t)$',
+                  '$x(t) \\in \\mathbb{C}$'
+                ],
+                correct: 0,
+                hint: 'Los límites laterales por la izquierda y por la derecha deben coincidir.',
+                explanation: '¡Bien! Aunque exista en todo $t$ (tiempo continuo), si los límites laterales difieren, la señal es discontinua en $t=2$.'
+              }
+            ]
+          },
+          {
+            id: 'u1_l3',
+            title: 'Determinística vs Aleatoria y Periódica',
+            examTypes: ['Tipo A'],
+            theory: [
+              {
+                heading: 'Determinística vs Aleatoria',
+                body: 'Una señal <strong>determinística</strong> puede modelarse con una expresión matemática exacta o regla definida sin incertidumbre (ej. $A\\sin(\\omega t)$). Una señal <strong>aleatoria</strong> tiene incertidumbre y se modela con propiedades estadísticas (ej. ruido térmico, señales sísmicas, voz).',
+                math: `\\text{Determinística: } x(t) = 5\\cos(2\\pi t) \\quad | \\quad \\text{Aleatoria: } \\text{ruido } n(t)`,
+                tip: 'En exámenes, si conoces la fórmula exacta para cualquier $t$ futuro, es determinística.'
+              },
+              {
+                heading: 'Periódica vs No Periódica',
+                body: 'Una señal es <strong>periódica</strong> si existe un periodo fundamental $T > 0$ tal que $x(t) = x(t + T)$ para todo $t$. Si no se repite o solo se repite un número finito de veces, es <strong>no periódica</strong>.',
+                math: `x(t) = x(t + T) \\quad \\forall t \\in (-\\infty, \\infty)`,
+                tip: 'Un solo pulso rectangular aislado es no periódico. Un tren infinito de pulsos es periódico.'
+              }
+            ],
+            vizType: 'periodic_wave',
+            vizParams: { type: 'composite' },
+            stem: 'Comparamos tres señales: (1) ruido de fondo en un amplificador, (2) un pulso rectangular único de duración $2\\text{ s}$, y (3) un electrocardiograma idealizado que se repite cada $0.8\\text{ s}$.',
+            math: `s_1(t) = \\text{ruido}, \\quad s_2(t) = \\text{rect}(t/2), \\quad s_3(t) = s_3(t + 0.8)`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Señal aleatoria',
+                question: '¿Cuál de las tres señales requiere propiedades estadísticas para su modelado?',
+                options: [
+                  '$s_1(t)$, el ruido de fondo, porque es una señal aleatoria',
+                  '$s_2(t)$, el pulso rectangular',
+                  '$s_3(t)$, el ECG periódico',
+                  'Ninguna de las anteriores'
+                ],
+                correct: 0,
+                hint: 'El ruido en amplificadores y errores de medición son impredecibles.',
+                explanation: 'Correcto. $s_1(t)$ es aleatoria; no puede escribirse como una fórmula determinística exacta en función de $t$.'
+              },
+              {
+                kicker: 'Paso 2 · Periodicidad del pulso aislado',
+                question: 'El pulso único $s_2(t)$ vale $1$ en $[-1, 1]$ y $0$ fuera. ¿Es periódico?',
+                options: [
+                  'Sí, con periodo $T = 2$',
+                  'No, es una señal no periódica porque no se repite indefinidamente',
+                  'Sí, con periodo $T = 1$',
+                  'Solo si se multiplica por $j$'
+                ],
+                correct: 1,
+                hint: 'Para ser periódica debe repetirse en TODO el eje temporal.',
+                explanation: 'Exacto. Un pulso aislado es no periódico (su análisis en frecuencia usa Transformada de Fourier, no Serie).'
+              },
+              {
+                kicker: 'Paso 3 · Periodo fundamental del ECG',
+                question: 'Si $s_3(t)$ se repite cada $0.8\\text{ s}$, ¿cuál es su frecuencia fundamental $\\omega_0 = 2\\pi / T$?',
+                options: [
+                  '$\\omega_0 = 0.8\\pi\\text{ rad/s}$',
+                  '$\\omega_0 = 2.5\\pi\\text{ rad/s}$',
+                  '$\\omega_0 = 1.25\\text{ rad/s}$',
+                  '$\\omega_0 = 1.6\\pi\\text{ rad/s}$'
+                ],
+                correct: 1,
+                hint: 'Calcula $\\frac{2\\pi}{0.8} = \\frac{2\\pi}{4/5} = \\frac{10\\pi}{4}$.',
+                explanation: '¡Muy bien! $\\omega_0 = \\frac{2\\pi}{0.8} = 2.5\\pi\\text{ rad/s}$.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u2',
+        code: 'Unidad 2',
+        title: 'Clasificación de Sistemas (LTI, Causalidad, Memoria)',
+        examTag: 'Tipo A y B',
+        desc: 'Linealidad (superposición), invarianza en el tiempo, causalidad y sistemas con/sin memoria.',
+        lessons: [
+          {
+            id: 'u2_l1',
+            title: 'Linealidad: Principio de Superposición',
+            examTypes: ['Tipo A', 'Tipo B'],
+            theory: [
+              {
+                heading: 'Aditividad + Homogeneidad = Linealidad',
+                body: 'Un sistema es <strong>lineal</strong> si cumple el Principio de Superposición: (1) <strong>Aditividad</strong>: $\\mathcal{T}[x_1+x_2] = y_1+y_2$, y (2) <strong>Homogeneidad</strong>: $\\mathcal{T}[\\alpha x_1] = \\alpha y_1$.',
+                math: `\\mathcal{T}[a x_1(t) + \\beta x_2(t)] = a y_1(t) + \\beta y_2(t)`,
+                tip: 'Prueba rápida de examen: si $x(t) = 0$ NO produce $y(t) = 0$ (ej. $y = 3x + 5$), el sistema NO es lineal (es afín).'
+              },
+              {
+                heading: 'Errores comunes que rompen la linealidad',
+                body: 'Términos cuadráticos $x^2(t)$, valores absolutos $|x(t)|$, o constantes sumadas $+b$ rompen la superposición.',
+                math: `(x_1 + x_2)^2 = x_1^2 + 2x_1 x_2 + x_2^2 \\neq x_1^2 + x_2^2`,
+                tip: 'El multiplicador $y(t) = x^2(t)$ es no lineal, aunque no tenga memoria.'
+              }
+            ],
+            vizType: 'lti_block',
+            vizParams: { label: 'y(n) = 3x(n) - 2x(n-1) + 5', linear: false },
+            stem: 'Analiza el sistema discreto:',
+            math: `y(n) = 3x(n) - 2x(n - 1) + 5`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Definir linealidad',
+                question: '¿Qué condición matemática define a un sistema lineal?',
+                options: [
+                  '$\\mathcal{T}[a x_1(n) + b x_2(n)] = a y_1(n) + b y_2(n)$',
+                  '$\\mathcal{T}[x(n - n_0)] = y(n - n_0)$',
+                  '$y(n) = 0$ para todo $n < 0$',
+                  '$\\sum |h(n)| < \\infty$'
+                ],
+                correct: 0,
+                hint: 'Combina aditividad y homogeneidad en una sola ecuación.',
+                explanation: 'Correcto. Esa es la expresión del Principio de Superposición.'
+              },
+              {
+                kicker: 'Paso 2 · Probar con x(n) = 0',
+                question: 'Si aplicamos entrada nula $x(n) = 0$, ¿qué salida produce $y(n) = 3x(n) - 2x(n-1) + 5$?',
+                options: [
+                  '$y(n) = 0$',
+                  '$y(n) = 5 \\neq 0$, lo cual viola la homogeneidad ($\\alpha=0$)',
+                  '$y(n) = 3$',
+                  '$y(n) = -2$'
+                ],
+                correct: 1,
+                hint: 'Sustituye $x(n)=0$ y $x(n-1)=0$ en la ecuación.',
+                explanation: 'Exacto. Un sistema lineal con entrada cero debe dar salida cero.'
+              },
+              {
+                kicker: 'Paso 3 · Veredicto final',
+                question: '¿Cómo se clasifica este sistema respecto a la linealidad?',
+                options: [
+                  'Lineal e invariante en el tiempo',
+                  'No lineal (sistema afín o incrementalmente lineal)',
+                  'Lineal pero variante en el tiempo',
+                  'No causal'
+                ],
+                correct: 1,
+                hint: 'La constante aditiva $+5$ impide la linealidad.',
+                explanation: '¡Muy bien! Es no lineal por el término independiente $+5$.'
+              }
+            ]
+          },
+          {
+            id: 'u2_l2',
+            title: 'Invariancia en el Tiempo (Corrimiento)',
+            examTypes: ['Tipo A', 'Tipo B'],
+            theory: [
+              {
+                heading: 'Procedimiento de 3 pasos para verificar invarianza',
+                body: 'Un sistema es <strong>invariante en el tiempo</strong> si un desplazamiento $t_0$ en la entrada produce exactamente el mismo desplazamiento en la salida.',
+                math: `x_2(t) = x_1(t - t_0) \\;\\Longrightarrow\\; y_2(t) \\stackrel{?}{=} y_1(t - t_0)`,
+                tip: 'Paso A: Calcula $y_1(t - t_0)$ reemplazando toda $t$ por $(t - t_0)$. Paso B: Calcula la respuesta a $x_1(t - t_0)$. Paso C: Compara.'
+              },
+              {
+                heading: 'Señales de alerta de sistemas variantes',
+                body: 'Si la ecuación multiplica a $x(t)$ por una función explícita del tiempo (ej. $t\\cdot x(t)$ o $(-1)^n x(n)$) o escala el argumento temporal (ej. $x(2t)$), el sistema es <strong>variante en el tiempo</strong>.',
+                math: `y(n) = (-1)^n x(n) \\quad \\text{(el factor } (-1)^n \\text{ depende del reloj absoluto)}`,
+                tip: 'Un simple retardo $x(n - 3)$ SÍ es invariante en el tiempo.'
+              }
+            ],
+            vizType: 'lti_shift',
+            vizParams: {},
+            stem: 'Verifica si el siguiente sistema discreto es invariante en el tiempo:',
+            math: `y(n) = (-1)^n x(n)`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Salida desplazada y(n - n₀)',
+                question: 'Al sustituir $n$ por $(n - n_0)$ en $y(n)$, ¿qué obtenemos para $y(n - n_0)$?',
+                options: [
+                  '$(-1)^n x(n - n_0)$',
+                  '$(-1)^{n - n_0} x(n - n_0)$',
+                  '$(-1)^{n_0} x(n)$',
+                  '$-x(n - n_0)$'
+                ],
+                correct: 1,
+                hint: 'Debes reemplazar TODA aparición de $n$ por $(n - n_0)$.',
+                explanation: 'Correcto. Tanto el exponente de $(-1)$ como el argumento de $x$ cambian.'
+              },
+              {
+                kicker: 'Paso 2 · Respuesta a entrada desplazada T[x(n - n₀)]',
+                question: 'Si metemos la señal desplazada $x_2(n) = x(n - n_0)$ al sistema, ¿qué entrega a la salida?',
+                options: [
+                  '$(-1)^n x(n - n_0)$',
+                  '$(-1)^{n - n_0} x(n - n_0)$',
+                  '$x(n)$',
+                  '$(-1)^n x(n)$'
+                ],
+                correct: 0,
+                hint: 'El sistema siempre multiplica su entrada actual por $(-1)^n$.',
+                explanation: 'Exacto. El factor $(-1)^n$ no se desplaza.'
+              },
+              {
+                kicker: 'Paso 3 · Comparación y conclusión',
+                question: 'Comparando ambos resultados para $n_0 = 1$, ¿el sistema es invariante en el tiempo?',
+                options: [
+                  'Sí, porque ambos tienen $x(n-1)$',
+                  'No, es variante en el tiempo porque $(-1)^n x(n-1) \\neq (-1)^{n-1} x(n-1)$',
+                  'Sí, porque $(-1)^n$ es periódico',
+                  'No se puede saber sin conocer $x(n)$'
+                ],
+                correct: 1,
+                hint: 'Como $(-1)^{n-1} = -(-1)^n$, difieren en signo.',
+                explanation: '¡Correcto! Es lineal, pero variante en el tiempo (no es LTI).'
+              }
+            ]
+          },
+          {
+            id: 'u2_l3',
+            title: 'Causalidad y Memoria (Dinámico vs Estático)',
+            examTypes: ['Tipo A'],
+            theory: [
+              {
+                heading: 'Sistemas Causales vs No Causales',
+                body: 'Un sistema es <strong>causal</strong> (no anticipativo / físicamente realizable) si su salida en $t_0$ solo depende de entradas en $t \\le t_0$ (presente y pasado). Si depende de valores futuros ($t > t_0$), es <strong>no causal</strong>.',
+                math: `\\text{Causal: } y(t_0) = f\\big(x(t)\\big)_{t \\le t_0} \\quad | \\quad \\text{No causal: } y(t) = x(t + 2)`,
+                tip: 'Ejemplos no causales: reproducir una grabación al revés, o calcular la temperatura media del día antes de que termine el día.'
+              },
+              {
+                heading: 'Sistemas Sin Memoria vs Con Memoria',
+                body: 'Un sistema <strong>sin memoria</strong> depende exclusivamente de la entrada en el instante actual $t_0$ (ej. resistencia $i=v/R$, amplificador $y=Ax$, $y=x^2$). Un sistema <strong>con memoria</strong> almacena energía o historia (bobina, capacitor, derivador, integrador, retardo $x(t-t_0)$).',
+                math: `\\text{Sin memoria} \\implies \\text{Causal} \\qquad \\text{No causal} \\implies \\text{Con memoria}`,
+                tip: 'Todo sistema sin memoria es automáticamente causal.'
+              }
+            ],
+            vizType: 'lti_block',
+            vizParams: { label: 'y(t) = dx(t)/dt  vs  y(t) = x(t + 1)', linear: true },
+            stem: 'Analiza los dos sistemas continuos: $S_1: y(t) = 5x(t)$ (amplificador ideal) y $S_2: y(t) = \\int_{-\\infty}^{t} x(\\tau)\\,d\\tau$ (integrador).',
+            math: `S_1: y(t) = 5x(t) \\qquad S_2: y(t) = \\int_{-\\infty}^{t} x(\\tau)\\,d\\tau`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Memoria en S₁',
+                question: 'Para calcular la salida de $S_1$ en $t = 3$, ¿qué valores de la entrada $x$ necesitas?',
+                options: [
+                  'Todos los valores pasados desde $-\\infty$ hasta $3$',
+                  'Únicamente el valor actual $x(3)$, por lo que es un sistema sin memoria',
+                  'Valores futuros como $x(4)$',
+                  'La derivada de $x(t)$'
+                ],
+                correct: 1,
+                hint: 'Solo multiplica el instante actual por $5$.',
+                explanation: 'Correcto. Un amplificador ideal (o una resistencia) es un sistema sin memoria y causal.'
+              },
+              {
+                kicker: 'Paso 2 · Memoria y causalidad en S₂',
+                question: '¿Cómo se clasifica el integrador $S_2$ respecto a memoria y causalidad?',
+                options: [
+                  'Sin memoria y no causal',
+                  'Con memoria (dinámico) y causal, porque integra desde $-\\infty$ hasta el presente $t$',
+                  'Con memoria y no causal',
+                  'Sin memoria y causal'
+                ],
+                correct: 1,
+                hint: 'El límite superior es $t$ (no usa el futuro $\\tau > t$), pero acumula todo el pasado.',
+                explanation: 'Exacto. Un integrador (como un condensador) tiene memoria y es causal.'
+              },
+              {
+                kicker: 'Paso 3 · Ejemplo de sistema no causal',
+                question: 'Si modificamos un sistema a $S_3: y(t) = x(t + 2) + x(t)$, ¿por qué es no causal?',
+                options: [
+                  'Porque tiene dos términos',
+                  'Porque en el instante $t$ requiere conocer la entrada futura $x(t + 2)$',
+                  'Porque es no lineal',
+                  'Porque es invariante en el tiempo'
+                ],
+                correct: 1,
+                hint: 'Evalúa en $t=0$: necesitas $x(2)$, que aún no ocurre.',
+                explanation: '¡Bien! Adelantar una señal $x(t + t_0)$ con $t_0 > 0$ hace que el sistema sea anticipativo (no causal).'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u3',
+        code: 'Unidad 3',
+        title: 'Series de Fourier (STF y SEF)',
+        examTag: 'Tipo A y B',
+        desc: 'Frecuencia fundamental ω₀, paridad par/impar, Serie Trigonométrica, Serie Exponencial Cₙ y tren de pulsos.',
+        lessons: [
+          {
+            id: 'u3_l1',
+            title: 'Paridad de Funciones y Coeficientes STF',
+            examTypes: ['Tipo A'],
+            theory: [
+              {
+                heading: 'Serie Trigonométrica de Fourier (STF)',
+                body: 'Representa una señal periódica $f(t)$ de periodo $T = 2\\pi/\\omega_0$ como suma de una componente de directa $a_0$ y senos/cosenos ortogonales:',
+                math: `f(t) = a_0 + \\sum_{n=1}^{\\infty} \\big(a_n \\cos(n\\omega_0 t) + b_n \\sin(n\\omega_0 t)\\big)`,
+                tip: 'Fórmulas: $a_0 = \\frac{1}{T}\\int f(t)dt$, $a_n = \\frac{2}{T}\\int f(t)\\cos(n\\omega_0 t)dt$, $b_n = \\frac{2}{T}\\int f(t)\\sin(n\\omega_0 t)dt$.'
+              },
+              {
+                heading: 'Atajo de examen: Simetría Par e Impar',
+                body: '<strong>Función Par</strong> ($f(t) = f(-t)$): el producto con $\\sin$ es impar, así que $b_n = 0$ (solo quedan $a_0$ y cosenos).<br><strong>Función Impar</strong> ($f(t) = -f(-t)$): $a_0 = 0$ y $a_n = 0$ (solo quedan senos).',
+                math: `\\text{PAR} \\times \\text{IMPAR} = \\text{IMPAR} \\implies \\int_{-T/2}^{T/2} (\\text{impar})\\,dt = 0`,
+                tip: 'Con simetría puedes integrar de $0$ a $T/2$ y multiplicar por $2$: ej. $a_n = \\frac{4}{T}\\int_0^{T/2} f(t)\\cos(n\\omega_0 t)dt$.'
+              }
+            ],
+            vizType: 'pulse_train',
+            vizParams: {},
+            stem: 'Sea $f(t)$ una onda cuadrada par de periodo $T = 2$:',
+            math: `f(t) = \\begin{cases} 4, & |t| < 1/2 \\\\ 0, & 1/2 < |t| < 1 \\end{cases}, \\quad f(t+2)=f(t)`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Aprovechar la paridad',
+                question: 'Como $f(t) = f(-t)$ (función par), ¿qué coeficientes se anulan automáticamente sin integrar?',
+                options: [
+                  'Todos los $a_n$ ($n \\ge 1$)',
+                  'Todos los $b_n$ ($n \\ge 1$); la serie solo tiene $a_0$ y términos $\\cos(n\\omega_0 t)$',
+                  'Únicamente $a_0$',
+                  'Ninguno, hay que calcular $a_n$ y $b_n$'
+                ],
+                correct: 1,
+                hint: 'El seno es impar y $f(t)$ es par.',
+                explanation: 'Correcto. Para cualquier función par, $b_n = 0$.'
+              },
+              {
+                kicker: 'Paso 2 · Calcular el valor promedio a₀',
+                question: 'Calcula $a_0 = \\frac{1}{T}\\int_{-1}^{1} f(t)\\,dt$ para $A = 4$, ancho $1$ y $T = 2$:',
+                options: [
+                  '$a_0 = 4$',
+                  '$a_0 = 2$',
+                  '$a_0 = 1$',
+                  '$a_0 = 0$'
+                ],
+                correct: 1,
+                hint: 'Área del pulso ($4 \\times 1$) dividida entre el periodo ($2$).',
+                explanation: 'Exacto. $a_0 = \\frac{4(1)}{2} = 2$.'
+              },
+              {
+                kicker: 'Paso 3 · Armónicos pares en ciclo de trabajo 50%',
+                question: 'Al evaluar $a_n = \\frac{8}{n\\pi}\\sin\\left(\\frac{n\\pi}{2}\\right)$, ¿qué pasa para $n = 2, 4, 6, \\dots$?',
+                options: [
+                  'Valen $8/(n\\pi)$',
+                  'Valen $0$ porque $\\sin(m\\pi) = 0$',
+                  'Son negativos siempre',
+                  'Valen $4$'
+                ],
+                correct: 1,
+                hint: 'Sustituye $n = 2m$ en $\\sin(n\\pi/2)$.',
+                explanation: '¡Muy bien! En una onda cuadrada simétrica de ciclo 50%, todos los armónicos pares son cero.'
+              }
+            ]
+          },
+          {
+            id: 'u3_l2',
+            title: 'Serie Exponencial Cₙ y Tren de Pulsos',
+            examTypes: ['Tipo B'],
+            theory: [
+              {
+                heading: 'Serie Exponencial de Fourier (SEF)',
+                body: 'Usa exponenciales complejas $e^{jn\\omega_0 t}$ en lugar de senos y cosenos. Los coeficientes $C_n$ pueden ser complejos: $C_n = |C_n|e^{j\\theta_n}$.',
+                math: `f(t) = \\sum_{n=-\\infty}^{\\infty} C_n e^{jn\\omega_0 t}, \\qquad C_n = \\frac{1}{T}\\int_{-T/2}^{T/2} f(t)e^{-jn\\omega_0 t}\\,dt`,
+                tip: 'Relación con STF: $C_n = \\frac{1}{2}(a_n - j b_n)$ y $C_0 = a_0$.'
+              },
+              {
+                heading: 'Tren de Pulsos de amplitud A, ancho τ y periodo T',
+                body: 'Integrando de $-\\tau/2$ a $\\tau/2$ y usando $\\frac{e^{j\\alpha}-e^{-j\\alpha}}{2j} = \\sin\\alpha$, se obtiene:',
+                math: `C_0 = \\frac{A\\tau}{T}, \\qquad C_n = \\frac{A\\tau}{T}\\,\\text{Sa}\\left(\\frac{n\\omega_0\\tau}{2}\\right) = \\frac{2A}{T n\\omega_0}\\sin\\left(\\frac{n\\omega_0\\tau}{2}\\right)`,
+                tip: 'El espectro de una señal periódica es DISCRETO: solo hay líneas en las frecuencias $\\pm n\\omega_0$.'
+              }
+            ],
+            vizType: 'pulse_spectrum',
+            vizParams: {},
+            stem: 'Un tren de pulsos centrado en el origen tiene amplitud $A = 2$, ancho $\\tau = 1\\text{ s}$ y periodo $T = 2\\text{ s}$ ($\\omega_0 = \\pi$).',
+            math: `C_n = \\frac{1}{2}\\int_{-1/2}^{1/2} 2\\,e^{-jn\\pi t}\\,dt`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Valor de CD (n = 0)',
+                question: '¿Cuánto vale $C_0$ para $A=2$, $\\tau=1$ y $T=2$?',
+                options: [
+                  '$C_0 = 2$',
+                  '$C_0 = 1$',
+                  '$C_0 = 0.5$',
+                  '$C_0 = 0$'
+                ],
+                correct: 1,
+                hint: 'Usa $C_0 = \\frac{A\\tau}{T}$.',
+                explanation: 'Correcto. $C_0 = \\frac{2 \\cdot 1}{2} = 1$.'
+              },
+              {
+                kicker: 'Paso 2 · Ubicación de las líneas espectrales',
+                question: 'Con $T = 2\\text{ s}$ ($\\omega_0 = \\pi$), ¿en qué frecuencias existen líneas espectrales?',
+                options: [
+                  'En todo el eje continuo $\\omega \\in (-\\infty, \\infty)$',
+                  'Únicamente en $\\omega = 0, \\pm\\pi, \\pm 2\\pi, \\pm 3\\pi, \\dots$',
+                  'Solo en $\\omega > 0$',
+                  'En $\\omega = \\pm 1/2, \\pm 3/2$'
+                ],
+                correct: 1,
+                hint: 'Las líneas se ubican en $\\pm n\\omega_0$.',
+                explanation: 'Exacto. La señal periódica tiene espectro discreto en los múltiplos de $\\omega_0 = \\pi$.'
+              },
+              {
+                kicker: 'Paso 3 · Cruces por cero',
+                question: 'Evaluando $C_n = \\frac{2}{n\\pi}\\sin\\left(\\frac{n\\pi}{2}\\right)$, ¿qué frecuencias tienen amplitud cero?',
+                options: [
+                  'Los múltiplos impares ($\\pm\\pi, \\pm 3\\pi$)',
+                  'Los múltiplos pares no nulos ($\\pm 2\\pi, \\pm 4\\pi, \\pm 6\\pi$)',
+                  'Solo $n = 0$',
+                  'Ninguna'
+                ],
+                correct: 1,
+                hint: 'Cuando $n$ es par ($n=2m$), $\\sin(m\\pi)=0$.',
+                explanation: '¡Muy bien! En $\\pm 2\\pi, \\pm 4\\pi, \\dots$ las componentes se anulan.'
+              }
+            ]
+          },
+          {
+            id: 'u3_l3',
+            title: 'Espectro de Magnitud y Fase en SEF',
+            examTypes: ['Tipo A', 'Tipo B'],
+            theory: [
+              {
+                heading: 'Dos gráficas para Cₙ complejo',
+                body: 'Como $C_n = |C_n|e^{j\\theta_n}$ es complejo, el espectro se divide en <strong>Espectro de Magnitud</strong> ($|C_n|$ vs $n\\omega_0$) y <strong>Espectro de Fase</strong> ($\\theta_n$ vs $n\\omega_0$).',
+                math: `|C_n| = \\sqrt{\\text{Re}(C_n)^2 + \\text{Im}(C_n)^2}, \\qquad \\theta_n = \\arg(C_n)`,
+                tip: 'La magnitud $|C_n|$ SIEMPRE es no negativa ($\\ge 0$). Si un coeficiente real es negativo (ej. $-3$), su magnitud es $3$ y su fase es $\\pm\\pi$.'
+              },
+              {
+                heading: 'Simetría del Espectro (Propiedad Clave)',
+                body: 'Para cualquier señal real (periódica o no periódica): el <strong>Espectro de Magnitud es PAR</strong> ($|C_{-n}| = |C_n|$) y el <strong>Espectro de Fase es IMPAR</strong> ($\\theta_{-n} = -\\theta_n$).',
+                math: `C_{-n} = C_n^* \\implies |C_{-n}| = |C_n| \\quad \\text{y} \\quad \\theta_{-n} = -\\theta_n`,
+                tip: 'Pregunta segura de examen: ¿qué paridad tiene $|F(\\omega)|$ (par) y $\\theta(\\omega)$ (impar)?'
+              }
+            ],
+            vizType: 'sef_polar',
+            vizParams: {},
+            stem: 'Una señal real periódica con $\\omega_0 = \\pi$ tiene $C_0 = 1$, $C_1 = -2j$ y $C_2 = 1 + j$.',
+            math: `C_1 = -2j, \\qquad C_2 = 1 + j`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Forma polar de C₁ = -2j',
+                question: '¿Cuáles son la magnitud $|C_1|$ y la fase $\\theta_1$ de $C_1 = -2j$?',
+                options: [
+                  '$|C_1| = 2$, $\\theta_1 = +\\pi/2$',
+                  '$|C_1| = 2$, $\\theta_1 = -\\pi/2$',
+                  '$|C_1| = -2$, $\\theta_1 = 0$',
+                  '$|C_1| = 2$, $\\theta_1 = \\pi$'
+                ],
+                correct: 1,
+                hint: '$-2j$ está en el eje imaginario negativo (ángulo $-90^\\circ$).',
+                explanation: 'Correcto. $|C_1| = 2$ y $\\theta_1 = -\\pi/2$.'
+              },
+              {
+                kicker: 'Paso 2 · Simetría para C₋₂',
+                question: 'Sabiendo que $C_2 = 1 + j$ tiene $|C_2| = \\sqrt{2}$ y $\\theta_2 = +\\pi/4$, ¿qué valores tiene $C_{-2}$?',
+                options: [
+                  '$|C_{-2}| = \\sqrt{2}$, $\\theta_{-2} = -\\pi/4$',
+                  '$|C_{-2}| = \\sqrt{2}$, $\\theta_{-2} = +\\pi/4$',
+                  '$|C_{-2}| = -\\sqrt{2}$, $\\theta_{-2} = -\\pi/4$',
+                  '$|C_{-2}| = 1$, $\\theta_{-2} = \\pi$'
+                ],
+                correct: 0,
+                hint: 'Magnitud par ($|C_{-2}| = |C_2|$) y fase impar ($\\theta_{-2} = -\\theta_2$).',
+                explanation: 'Exacto. $C_{-2} = C_2^* = 1 - j$.'
+              },
+              {
+                kicker: 'Paso 3 · Suma de armónicos ±1',
+                question: '¿Qué señal real en el tiempo generan juntos $C_1 e^{j\\pi t} + C_{-1} e^{-j\\pi t}$?',
+                options: [
+                  '$4\\cos(\\pi t)$',
+                  '$4\\sin(\\pi t)$',
+                  '$2\\sin(\\pi t)$',
+                  '$-2\\cos(\\pi t)$'
+                ],
+                correct: 1,
+                hint: '$-2j e^{j\\pi t} + 2j e^{-j\\pi t} = 2j(e^{-j\\pi t} - e^{j\\pi t}) = -2j(-2j\\sin(\\pi t))$.',
+                explanation: '¡Brillante! $-2j(-2j) = -4$, pero como $j^2=-1$, queda $+4\\sin(\\pi t)$.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u4',
+        code: 'Unidad 4',
+        title: 'Transformada de Fourier y Función Sampling',
+        examTag: 'Tipo B',
+        desc: 'Paso al límite T → ∞, espectro continuo, función Sampling Sa(x), propiedades y transformada inversa con fase.',
+        lessons: [
+          {
+            id: 'u4_l1',
+            title: 'De Serie a Transformada (T → ∞) y Función Sampling',
+            examTypes: ['Tipo B'],
+            theory: [
+              {
+                heading: 'Paso al límite T → ∞',
+                body: 'Cuando el periodo $T$ de un tren de pulsos crece al infinito manteniendo fijo el ancho $d$, queda un solo pulso aislado (no periódico). La frecuencia fundamental $\\omega_0 = 2\\pi/T \\to 0$ se vuelve diferencial $d\\omega$ y las líneas discretas se funden en un <strong>espectro continuo</strong>.',
+                math: `F(\\omega) = \\int_{-\\infty}^{\\infty} f(t)e^{-j\\omega t}\\,dt \\qquad f(t) = \\frac{1}{2\\pi}\\int_{-\\infty}^{\\infty} F(\\omega)e^{j\\omega t}\\,d\\omega`,
+                tip: 'Regla de oro: Tiempo periódico ↔ Frecuencia discreta. Tiempo no periódico ↔ Frecuencia continua.'
+              },
+              {
+                heading: 'Función Sampling Sa(x) = sin(x)/x',
+                body: 'La Transformada de Fourier de un pulso rectangular (función compuerta) de amplitud $A$ y ancho $D$ es una función Sampling:',
+                math: `\\text{Sa}(x) = \\frac{\\sin(x)}{x}, \\quad \\text{Sa}(0) = 1, \\quad \\text{Sa}(m\\pi) = 0 \\; (m \\in \\mathbb{Z}\\setminus\\{0\\})`,
+                tip: 'La amplitud máxima en $\\omega = 0$ es $A \\cdot D$. Existe dualidad: rectángulo en tiempo ↔ Sa en frecuencia, y rectángulo en frecuencia ↔ Sa en tiempo.'
+              }
+            ],
+            vizType: 'tf_limit',
+            vizParams: {},
+            stem: 'Analiza un pulso rectangular aislado (compuerta) de amplitud $A = 3$ y duración $D = 2\\text{ s}$, centrado en $t = 0$.',
+            math: `f(t) = \\begin{cases} 3, & |t| < 1 \\\\ 0, & |t| > 1 \\end{cases}`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Naturaleza del espectro',
+                question: 'Como $f(t)$ es no periódica, ¿cómo es su espectro de frecuencias $F(\\omega)$?',
+                options: [
+                  'Discreto en múltiplos de $\\pi$',
+                  'Continuo para todo $\\omega \\in (-\\infty, \\infty)$',
+                  'Cero para $\\omega > 1$',
+                  'Puro impulso $\\delta(\\omega)$'
+                ],
+                correct: 1,
+                hint: 'Las señales no periódicas tienen espectro continuo.',
+                explanation: 'Correcto. $F(\\omega)$ es una función continua de $\\omega$.'
+              },
+              {
+                kicker: 'Paso 2 · Valor máximo en ω = 0',
+                question: 'Calculando $F(\\omega) = AD\\,\\text{Sa}(\\omega D/2) = 6\\,\\text{Sa}(\\omega)$, ¿cuánto vale $F(0)$?',
+                options: [
+                  '$0$',
+                  '$3$',
+                  '$6$ (porque $\\text{Sa}(0) = 1$ por L’Hôpital)',
+                  '$\\infty$'
+                ],
+                correct: 2,
+                hint: 'Evalúa $A \\cdot D$ con $A=3, D=2$.',
+                explanation: 'Exacto. En $\\omega = 0$, $F(0) = \\int_{-1}^1 3\\,dt = 6$.'
+              },
+              {
+                kicker: 'Paso 3 · Primer cruce por cero',
+                question: 'Para $F(\\omega) = 6\\,\\frac{\\sin(\\omega)}{\\omega}$, ¿en qué frecuencia positiva cruza por primera vez el eje $\\omega$?',
+                options: [
+                  '$\\omega = \\pi/2$',
+                  '$\\omega = \\pi$',
+                  '$\\omega = 2\\pi$',
+                  '$\\omega = 1$'
+                ],
+                correct: 1,
+                hint: '$\\text{Sa}(x) = 0$ cuando $x$ es múltiplo entero de $\\pi$ ($x \\neq 0$).',
+                explanation: '¡Muy bien! En $\\omega = \\pm\\pi, \\pm 2\\pi, \\dots$ el espectro vale cero.'
+              }
+            ]
+          },
+          {
+            id: 'u4_l2',
+            title: 'Propiedades de la TF (Desplazamiento y Derivada)',
+            examTypes: ['Tipo B'],
+            theory: [
+              {
+                heading: 'Desplazamiento en el Tiempo: f(t - t₀)',
+                body: 'Retrasar una señal $t_0$ segundos en el tiempo NO cambia su espectro de magnitud $|F(\\omega)|$, pero multiplica su transformada por $e^{-j\\omega t_0}$, añadiendo una fase lineal $-\\omega t_0$.',
+                math: `f(t - t_0) \\;\\longleftrightarrow\\; F(\\omega)\\,e^{-j\\omega t_0}`,
+                tip: 'Como $|e^{-j\\omega t_0}| = 1$, la energía por frecuencia no cambia al retrasar la señal.'
+              },
+              {
+                heading: 'Linealidad y Diferenciación en el Tiempo',
+                body: 'Derivar en el dominio del tiempo equivale a multiplicar por $j\\omega$ en el dominio de la frecuencia:',
+                math: `\\frac{d}{dt}f(t) \\;\\longleftrightarrow\\; j\\omega\\,F(\\omega)`,
+                tip: 'Muy útil en el Problema 5 del Examen Tipo B para hallar $G(\\omega)$ sin hacer integrales largas.'
+              }
+            ],
+            vizType: 'shift_phase',
+            vizParams: {},
+            stem: 'Aplica propiedades de la Transformada de Fourier a la señal combinada:',
+            math: `g(t) = 2 f(t - 3) + \\frac{d}{dt} f(t), \\quad \\mathcal{F}\\{f(t)\\} = F(\\omega)`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Transformar el término desplazado 2f(t - 3)',
+                question: '¿Cuál es la Transformada de Fourier de $2 f(t - 3)$?',
+                options: [
+                  '$2 e^{+j3\\omega} F(\\omega)$',
+                  '$2 e^{-j3\\omega} F(\\omega)$',
+                  '$2 F(\\omega - 3)$',
+                  '$2 e^{-3} F(\\omega)$'
+                ],
+                correct: 1,
+                hint: 'Retardo $t - 3$ multiplica por $e^{-j3\\omega}$.',
+                explanation: 'Correcto. $2\\mathcal{F}\\{f(t-3)\\} = 2e^{-j3\\omega}F(\\omega)$.'
+              },
+              {
+                kicker: 'Paso 2 · Efecto de la fase -3ω en la magnitud',
+                question: '¿Cómo cambia el espectro de magnitud $|F(\\omega)|$ al multiplicar por $e^{-j3\\omega}$?',
+                options: [
+                  'Se reduce a la tercera parte',
+                  'Permanece exactamente igual porque $|e^{-j3\\omega}| = 1$',
+                  'Se vuelve cero en $\\omega = 3$',
+                  'Se duplica'
+                ],
+                correct: 1,
+                hint: '$|\\cos(3\\omega) - j\\sin(3\\omega)| = \\sqrt{\\cos^2 + \\sin^2} = 1$.',
+                explanation: 'Exacto. El desplazamiento temporal solo modifica el espectro de fase.'
+              },
+              {
+                kicker: 'Paso 3 · Resultado completo G(ω)',
+                question: 'Sumando la derivada $\\mathcal{F}\\{f\'(t)\\} = j\\omega F(\\omega)$, ¿qué resulta para $G(\\omega)$?',
+                options: [
+                  '$G(\\omega) = (2e^{-j3\\omega} + j\\omega)F(\\omega)$',
+                  '$G(\\omega) = (2e^{j3\\omega} - j\\omega)F(\\omega)$',
+                  '$G(\\omega) = 2F(\\omega-3) + \\frac{1}{j\\omega}F(\\omega)$',
+                  '$G(\\omega) = (2 - 3j\\omega)F(\\omega)$'
+                ],
+                correct: 0,
+                hint: 'Aplica linealidad: suma ambas transformadas.',
+                explanation: '¡Excelente! Típico reactivo integrador de Examen Tipo B.'
+              }
+            ]
+          },
+          {
+            id: 'u4_l3',
+            title: 'Transformada Inversa con Espectro de Fase',
+            examTypes: ['Tipo B'],
+            theory: [
+              {
+                heading: 'Unir Magnitud y Fase en F(ω)',
+                body: 'Cuando te dan dos gráficas en frecuencia (magnitud $|F(\\omega)|$ y fase $\\theta(\\omega)$), ambas forman una sola función compleja $F(\\omega) = |F(\\omega)|e^{j\\theta(\\omega)}$.',
+                math: `F(\\omega) = A\\,e^{-j\\omega\\alpha} \\quad \\text{para } |\\omega| \\le \\omega_c`,
+                tip: 'Nunca integres magnitud y fase por separado; primero ármalas en una sola expresión $F(\\omega)$.'
+              },
+              {
+                heading: 'Efecto de una fase lineal -αω al regresar al tiempo',
+                body: 'Al aplicar la Transformada Inversa, el exponente $e^{-j\\omega\\alpha}$ se agrupa con $e^{j\\omega t}$ formando $e^{j\\omega(t - \\alpha)}$. El resultado es una función $\\text{Sa}(\\cdot)$ centrada en $t = \\alpha$.',
+                math: `\\frac{1}{2\\pi}\\int_{-\\omega_c}^{\\omega_c} A\\,e^{j\\omega(t-\\alpha)}\\,d\\omega = \\frac{A\\omega_c}{\\pi}\\,\\text{Sa}\\big(\\omega_c(t - \\alpha)\\big)`,
+                tip: 'Una fase $-\\alpha\\omega$ en frecuencia desplaza (retrasa) la señal en el tiempo hacia la derecha en $\\alpha$.'
+              }
+            ],
+            vizType: 'tf_limit',
+            vizParams: {},
+            stem: 'Un espectro $F(\\omega)$ tiene magnitud constante $A$ en $[-\\omega_c, \\omega_c]$ (y $0$ fuera) y fase lineal $\\theta(\\omega) = -\\alpha\\omega$ (con $\\alpha > 0$).',
+            math: `F(\\omega) = A e^{-j\\alpha\\omega}, \\quad |\\omega| \\le \\omega_c`,
+            steps: [
+              {
+                kicker: 'Paso 1 · Plantear la integral inversa',
+                question: '¿Cuál es la integral correcta para recuperar $f(t)$?',
+                options: [
+                  '$f(t) = \\frac{1}{2\\pi}\\int_{-\\omega_c}^{\\omega_c} A e^{j\\omega(t - \\alpha)}\\,d\\omega$',
+                  '$f(t) = \\int_{-\\omega_c}^{\\omega_c} A e^{-j\\omega t}\\,d\\omega$',
+                  '$f(t) = \\frac{1}{2\\pi}\\int_{-\\infty}^{\\infty} A e^{j\\alpha\\omega}\\,d\\omega$',
+                  '$f(t) = \\frac{1}{\\pi}\\int_0^{\\omega_c} A\\sin(\\omega t)\\,d\\omega$'
+                ],
+                correct: 0,
+                hint: 'Multiplica $F(\\omega) = A e^{-j\\alpha\\omega}$ por $e^{j\\omega t}$ y divide entre $2\\pi$.',
+                explanation: 'Correcto. Los límites se reducen a $[-\\omega_c, \\omega_c]$ donde $|F(\\omega)| \\neq 0$.'
+              },
+              {
+                kicker: 'Paso 2 · Evaluar la integral compleja',
+                question: 'Al resolver $\\frac{A}{2\\pi}\\left[\\frac{e^{j\\omega(t-\\alpha)}}{j(t-\\alpha)}\\right]_{-\\omega_c}^{\\omega_c}$, ¿qué función aparece?',
+                options: [
+                  '$\\frac{A\\omega_c}{\\pi}\\,\\text{Sa}\\big(\\omega_c(t - \\alpha)\\big)$',
+                  '$A\\cos(\\omega_c(t - \\alpha))$',
+                  '$A\\delta(t - \\alpha)$',
+                  '$\\frac{A}{2\\pi} e^{-(t-\\alpha)^2}$'
+                ],
+                correct: 0,
+                hint: 'Usa $\\frac{e^{j\\theta}-e^{-j\\theta}}{2j} = \\sin\\theta$ con $\\theta = \\omega_c(t-\\alpha)$.',
+                explanation: 'Exacto. Queda $\\frac{A\\sin(\\omega_c(t-\\alpha))}{\\pi(t-\\alpha)} = \\frac{A\\omega_c}{\\pi}\\text{Sa}(\\omega_c(t-\\alpha))$.'
+              },
+              {
+                kicker: 'Paso 3 · Interpretación física de la fase',
+                question: '¿En qué instante $t$ alcanza su pico máximo la señal $f(t)$?',
+                options: [
+                  'En $t = 0$',
+                  'En $t = \\alpha$ (desplazada hacia la derecha por la fase $-\\alpha\\omega$)',
+                  'En $t = -\\alpha$',
+                  'En $t = \\omega_c$'
+                ],
+                correct: 1,
+                hint: '$\\text{Sa}(0) = 1$ ocurre cuando $\\omega_c(t - \\alpha) = 0$.',
+                explanation: '¡Excelente! La presencia de fase $-\\alpha\\omega$ en frecuencia desplaza la señal en el tiempo a $t = \\alpha$.'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       GLOSARIO DE TÉRMINOS CLAVE (DE LA GUÍA DE ESTUDIO)
+       ========================================================================= */
+    const GLOSSARY = [
+      { term: 'Señal', def: 'Cualquier cantidad cuya magnitud es función de una o más variables independientes (tiempo, espacio, temperatura) y transmite información útil.' },
+      { term: 'Sistema', def: 'Entidad de hardware y/o software que recibe señales de excitación (entrada), las procesa y produce señales de respuesta (salida).' },
+      { term: 'Sensor', def: 'Transductor que detecta energía física (temperatura, fuerza, luz) y la convierte en señal electrónica (ej. termopar, micrófono, fotodiodo).' },
+      { term: 'Actuador', def: 'Transductor opuesto al sensor: recibe señal eléctrica y produce una salida física (ej. LED, ventilador, pantalla, estufa).' },
+      { term: 'Señal en Tiempo Continuo x(t)', def: 'Definida para cualquier instante de tiempo y valores intermedios. Continua en un punto a si lim(t→a⁻) x(t) = lim(t→a⁺) x(t).' },
+      { term: 'Señal en Tiempo Discreto x[n]', def: 'Solo está definida en instantes discretos de tiempo; se obtiene desde tiempo continuo mediante muestreo.' },
+      { term: 'Señal Analógica vs Digital', def: 'Analógica: continua en tiempo y amplitud. Digital: discreta en tiempo y discreta en amplitud (muestreada y cuantizada).' },
+      { term: 'Señal Determinística vs Aleatoria', def: 'Determinística: modelada por una expresión matemática sin incertidumbre. Aleatoria: impredecible (ej. ruido), modelada estadísticamente.' },
+      { term: 'Sistema Lineal (Superposición)', def: 'Cumple Aditividad (respuesta a suma = suma de respuestas) y Homogeneidad (escalar entrada escala salida por la misma constante).' },
+      { term: 'Sistema Invariante en el Tiempo', def: 'Un desplazamiento temporal en la entrada produce un desplazamiento idéntico en la salida: T[x(t - t₀)] = y(t - t₀).' },
+      { term: 'Sistema Causal', def: 'Su salida en t₀ depende únicamente de la entrada en el instante actual o instantes pasados (t ≤ t₀). Físicamente realizable.' },
+      { term: 'Sistema con/sin Memoria', def: 'Sin memoria: solo depende de la entrada actual. Con memoria (dinámico): almacena energía o historia (bobina, capacitor, derivador, integrador).' },
+      { term: 'Serie de Fourier (STF / SEF)', def: 'Descomposición de una señal periódica en suma infinita de senos/cosenos (STF) o exponenciales complejas e^(jnω₀t) (SEF).' },
+      { term: 'Paridad (Par / Impar)', def: 'Par: f(t) = f(-t) → bₙ = 0 (solo cosenos). Impar: f(t) = -f(-t) → a₀ = 0 y aₙ = 0 (solo senos).' },
+      { term: 'Espectro de Magnitud y Fase', def: 'Gráficas de |Cₙ| (función PAR de ω) y θₙ (función IMPAR de ω). Discreto para periódicas; continuo para no periódicas.' },
+      { term: 'Transformada de Fourier F(ω)', def: 'Caso límite de la SEF cuando T → ∞; descompone señales no periódicas en un espectro continuo de frecuencias.' },
+      { term: 'Función Sampling Sa(x)', def: 'Definida como sin(x)/x, con Sa(0) = 1 y ceros en múltiplos enteros de π (x ≠ 0). Es la TF de un pulso rectangular.' }
+    ];
+
+    /* =========================================================================
+       STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================= */
+    const STORAGE_KEY = 'pds_trainer_state_v1';
+    let state = {
+      tab: 'aprender',
+      activeLessonId: null,
+      phase: 'theory', // 'theory' | 'practice' | 'summary'
+      theoryIdx: 0,
+      practiceIdx: 0,
+      xp: 0,
+      streak: 0,
+      hearts: 5,
+      completedLessons: [],
+      examTrack: null,
+      examQueue: null
+    };
+
+    let selectedOption = null;
+    let checkedStep = false;
+    let mistakesInLesson = 0;
+    let hintOpen = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = Object.assign({}, state, parsed);
+          }
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore */ }
+    }
+
+    /* =========================================================================
+       HELPERS
+       ========================================================================= */
+    function getAllLessons() {
+      const list = [];
+      for (const u of UNITS) {
+        for (const l of u.lessons) {
+          list.push({ unit: u, lesson: l });
+        }
+      }
+      return list;
+    }
+
+    function findLesson(lessonId) {
+      return getAllLessons().find(x => x.lesson.id === lessonId) || getAllLessons()[0];
+    }
+
+    function renderMath(el) {
+      if (!el || typeof window.renderMathInElement !== 'function') return;
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      } catch (e) { /* ignore */ }
+    }
+
+    /* =========================================================================
+       NAVIGATION & HUD
+       ========================================================================= */
+    function switchTab(tabName) {
+      state.tab = tabName;
+      const tabs = ['aprender', 'simulacro', 'lab', 'referencia'];
+      for (const t of tabs) {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tabName);
+      }
+      if (tabName === 'lab') {
+        updateLab();
+        renderMath(document.getElementById('tab-lab'));
+      } else if (tabName === 'referencia') {
+        renderGlossary();
+        renderMath(document.getElementById('tab-referencia'));
+      } else if (tabName === 'simulacro') {
+        renderMath(document.getElementById('tab-simulacro'));
+      }
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderHUD() {
+      const total = getAllLessons().length;
+      const done = state.completedLessons.length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('hud-xp').textContent = state.xp + ' XP';
+      document.getElementById('hud-streak').textContent = String(state.streak);
+      document.getElementById('hud-hearts').textContent = state.hearts + ' / 5';
+      document.getElementById('hud-mastery').textContent = pct + '%';
+      document.getElementById('path-badge').textContent = `${done} / ${total} Lecciones`;
+    }
+
+    function refillHearts() {
+      state.hearts = 5;
+      renderHUD();
+      saveState();
+    }
+
+    function toggleBackupPanel() {
+      document.getElementById('backup-panel').classList.toggle('hidden');
+    }
+
+    function exportProgress() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'progreso-pds.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importProgress(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && typeof parsed === 'object') {
+            state = Object.assign({}, state, parsed);
+            saveState();
+            renderAll();
+          }
+        } catch (e) {
+          alert('Archivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleReset(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = '¿Confirmar?';
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = 'Reiniciar';
+      state = {
+        tab: 'aprender',
+        activeLessonId: null,
+        phase: 'theory',
+        theoryIdx: 0,
+        practiceIdx: 0,
+        xp: 0,
+        streak: 0,
+        hearts: 5,
+        completedLessons: [],
+        examTrack: null,
+        examQueue: null
+      };
+      saveState();
+      renderAll();
+    }
+
+    /* =========================================================================
+       UNITS PATH
+       ========================================================================= */
+    function renderUnits() {
+      const grid = document.getElementById('units-grid');
+      let html = '';
+      for (const u of UNITS) {
+        html += `<div class="unit-card">
+          <div class="unit-meta">
+            <span class="chip chip-blue">${u.code}</span>
+            <span class="chip chip-yellow">${u.examTag}</span>
+          </div>
+          <h3 class="unit-title">${u.title}</h3>
+          <p class="unit-desc">${u.desc}</p>
+          <div class="lessons-list">`;
+
+        u.lessons.forEach((l, idx) => {
+          const isDone = state.completedLessons.includes(l.id);
+          const isActive = state.activeLessonId === l.id;
+          const badge = isDone ? 'LISTO ✓' : (isActive ? 'EN CURSO' : 'INICIAR');
+          const tags = l.examTypes.map(t => `<span class="chip ${t === 'Tipo A' ? 'chip-blue' : 'chip-yellow'}" style="font-size:0.65rem; padding:1px 5px;">${t}</span>`).join('');
+          html += `<button type="button" class="lesson-btn ${isDone ? 'is-done' : ''} ${isActive ? 'is-active' : ''}" onclick="openLesson('${l.id}')">
+            <div class="lesson-btn-left">
+              <span class="lesson-btn-title">${idx + 1}. ${l.title}</span>
+              <span class="lesson-btn-sub">${tags} <span>${l.theory.length} conceptos · ${l.steps.length} pasos</span></span>
+            </div>
+            <span class="lesson-badge">${badge}</span>
+          </button>`;
+        });
+        html += `</div></div>`;
+      }
+      grid.innerHTML = html;
+      renderMath(grid);
+    }
+
+    function startExamTrack(track) {
+      const queue = getAllLessons()
+        .filter(x => x.lesson.examTypes.includes('Tipo ' + track))
+        .map(x => x.lesson.id);
+      state.examTrack = track;
+      state.examQueue = queue;
+      switchTab('aprender');
+      if (queue.length > 0) openLesson(queue[0]);
+    }
+
+    /* =========================================================================
+       LESSON PLAYER (THEORY STEP-BY-STEP + EXERCISE STEP-BY-STEP)
+       ========================================================================= */
+    function openLesson(lessonId) {
+      state.activeLessonId = lessonId;
+      state.phase = 'theory';
+      state.theoryIdx = 0;
+      state.practiceIdx = 0;
+      mistakesInLesson = 0;
+      selectedOption = null;
+      checkedStep = false;
+      hintOpen = false;
+
+      document.getElementById('subview-path').classList.add('hidden');
+      document.getElementById('subview-player').classList.remove('hidden');
+      renderPlayer();
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closePlayer() {
+      state.activeLessonId = null;
+      document.getElementById('subview-player').classList.add('hidden');
+      document.getElementById('subview-path').classList.remove('hidden');
+      renderUnits();
+      saveState();
+    }
+
+    function renderPlayer() {
+      const { unit, lesson } = findLesson(state.activeLessonId);
+      const totalSteps = lesson.theory.length + lesson.steps.length;
+      const currentPos = state.phase === 'theory'
+        ? state.theoryIdx + 1
+        : (state.phase === 'practice' ? lesson.theory.length + state.practiceIdx + 1 : totalSteps);
+      const pct = Math.round((currentPos / totalSteps) * 100);
+
+      document.getElementById('player-unit-lbl').textContent = `${unit.code} · ${lesson.title}`;
+      document.getElementById('player-step-lbl').textContent = `Paso ${currentPos} de ${totalSteps}`;
+      document.getElementById('player-progress-fill').style.width = `${pct}%`;
+      document.getElementById('player-title').textContent = lesson.title;
+
+      const badges = lesson.examTypes.map(t => `<span class="chip ${t === 'Tipo A' ? 'chip-blue' : 'chip-yellow'}">Examen ${t}</span>`).join('')
+        + (state.examTrack ? `<span class="chip chip-red">Simulacro Tipo ${state.examTrack}</span>` : '');
+      document.getElementById('player-badges').innerHTML = badges;
+
+      const pillTheory = document.getElementById('pill-theory');
+      const pillPractice = document.getElementById('pill-practice');
+      pillTheory.className = 'phase-pill ' + (state.phase === 'theory' ? 'current' : 'done');
+      pillPractice.className = 'phase-pill ' + (state.phase === 'practice' ? 'current' : (state.phase === 'summary' ? 'done' : ''));
+
+      document.getElementById('phase-theory').classList.toggle('hidden', state.phase !== 'theory');
+      document.getElementById('phase-practice').classList.toggle('hidden', state.phase !== 'practice');
+      document.getElementById('phase-summary').classList.toggle('hidden', state.phase !== 'summary');
+
+      if (state.phase === 'theory') {
+        const card = lesson.theory[state.theoryIdx];
+        document.getElementById('theory-kicker').textContent = `Concepto ${state.theoryIdx + 1} de ${lesson.theory.length}`;
+        document.getElementById('theory-heading').textContent = card.heading;
+        document.getElementById('theory-body').innerHTML = card.body;
+        const mBox = document.getElementById('theory-math');
+        if (card.math) {
+          mBox.classList.remove('hidden');
+          mBox.textContent = `$$${card.math}$$`;
+        } else {
+          mBox.classList.add('hidden');
+        }
+        document.getElementById('theory-tip').innerHTML = `<strong>Clave de estudio:</strong> ${card.tip}`;
+        document.getElementById('btn-theory-prev').disabled = state.theoryIdx === 0;
+        document.getElementById('btn-theory-next').textContent =
+          state.theoryIdx < lesson.theory.length - 1 ? 'Siguiente concepto →' : 'Ir a Ejercicios →';
+        drawSVG('theory-svg', 'theory-viz-title', 'theory-viz-sub', lesson);
+        renderMath(document.getElementById('phase-theory'));
+      } else if (state.phase === 'practice') {
+        const step = lesson.steps[state.practiceIdx];
+        document.getElementById('ex-stem').innerHTML = lesson.stem;
+        document.getElementById('ex-math').textContent = `$$${lesson.math}$$`;
+        document.getElementById('ex-step-kicker').textContent = step.kicker;
+        document.getElementById('ex-question').textContent = step.question;
+        drawSVG('ex-svg', 'ex-viz-title', 'ex-viz-sub', lesson);
+
+        const letters = ['A', 'B', 'C', 'D'];
+        document.getElementById('ex-options').innerHTML = step.options.map((opt, idx) => `
+          <button type="button" class="option-card" id="opt-${idx}" onclick="selectOption(${idx})">
+            <span class="option-key">${letters[idx]}</span>
+            <span class="option-body">${opt}</span>
+          </button>
+        `).join('');
+
+        selectedOption = null;
+        checkedStep = false;
+        hintOpen = false;
+        document.getElementById('btn-check').disabled = true;
+        document.getElementById('btn-check').classList.remove('hidden');
+        document.getElementById('btn-next-step').classList.add('hidden');
+        document.getElementById('ex-feedback').className = 'feedback-box';
+        const hintEl = document.getElementById('ex-hint-box');
+        hintEl.classList.add('hidden');
+        hintEl.innerHTML = `<strong>Pista:</strong> ${step.hint}`;
+        renderMath(document.getElementById('phase-practice'));
+      } else if (state.phase === 'summary') {
+        const totalQ = lesson.steps.length;
+        const acc = Math.max(0, Math.round(((totalQ - mistakesInLesson) / totalQ) * 100));
+        document.getElementById('sum-title').textContent = `Completaste: ${lesson.title}`;
+        document.getElementById('sum-xp').textContent = `+${totalQ * 10 + 20}`;
+        document.getElementById('sum-acc').textContent = `${acc}%`;
+        document.getElementById('sum-streak').textContent = String(state.streak);
+      }
+    }
+
+    function prevTheoryCard() {
+      if (state.theoryIdx > 0) {
+        state.theoryIdx -= 1;
+        renderPlayer();
+        saveState();
+      }
+    }
+
+    function nextTheoryCard() {
+      const { lesson } = findLesson(state.activeLessonId);
+      if (state.theoryIdx < lesson.theory.length - 1) {
+        state.theoryIdx += 1;
+      } else {
+        state.phase = 'practice';
+        state.practiceIdx = 0;
+      }
+      renderPlayer();
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectOption(idx) {
+      if (checkedStep) return;
+      selectedOption = idx;
+      document.querySelectorAll('.option-card').forEach((el, i) => {
+        el.classList.toggle('selected', i === idx);
+      });
+      document.getElementById('btn-check').disabled = false;
+    }
+
+    function toggleHint() {
+      const el = document.getElementById('ex-hint-box');
+      hintOpen = !hintOpen;
+      el.classList.toggle('hidden', !hintOpen);
+      if (hintOpen) renderMath(el);
+    }
+
+    function checkAnswer() {
+      if (selectedOption === null || checkedStep) return;
+      const { lesson } = findLesson(state.activeLessonId);
+      const step = lesson.steps[state.practiceIdx];
+      const ok = selectedOption === step.correct;
+      checkedStep = true;
+
+      document.querySelectorAll('.option-card').forEach((el, i) => {
+        el.disabled = true;
+        el.classList.remove('selected');
+        if (i === step.correct) el.classList.add('correct');
+        if (i === selectedOption && !ok) el.classList.add('wrong');
+      });
+
+      const fb = document.getElementById('ex-feedback');
+      const fbTitle = document.getElementById('ex-fb-title');
+      const fbBody = document.getElementById('ex-fb-body');
+      if (ok) {
+        state.xp += 10;
+        state.streak += 1;
+        fb.className = 'feedback-box visible is-ok';
+        fbTitle.textContent = '¡Correcto! +10 XP';
+        fbBody.innerHTML = step.explanation;
+      } else {
+        mistakesInLesson += 1;
+        state.streak = 0;
+        if (state.hearts > 0) state.hearts -= 1;
+        fb.className = 'feedback-box visible is-err';
+        fbTitle.textContent = 'Revisa este paso (-1 vida)';
+        fbBody.innerHTML = `<strong>Explicación:</strong> ${step.explanation}`;
+      }
+
+      document.getElementById('btn-check').classList.add('hidden');
+      const nextBtn = document.getElementById('btn-next-step');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.practiceIdx >= lesson.steps.length - 1 ? 'Finalizar Lección ✓' : 'Siguiente Paso →';
+
+      renderHUD();
+      renderMath(fb);
+      saveState();
+    }
+
+    function nextExerciseStep() {
+      const { lesson } = findLesson(state.activeLessonId);
+      if (state.practiceIdx < lesson.steps.length - 1) {
+        state.practiceIdx += 1;
+        renderPlayer();
+      } else {
+        if (!state.completedLessons.includes(lesson.id)) {
+          state.completedLessons.push(lesson.id);
+          state.xp += 20;
+        }
+        state.phase = 'summary';
+        renderHUD();
+        renderPlayer();
+      }
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function replayLesson() {
+      openLesson(state.activeLessonId);
+    }
+
+    function goNextLesson() {
+      if (state.examQueue && state.examQueue.length > 0) {
+        const i = state.examQueue.indexOf(state.activeLessonId);
+        if (i !== -1 && i + 1 < state.examQueue.length) {
+          openLesson(state.examQueue[i + 1]);
+          return;
+        }
+      }
+      const flat = getAllLessons();
+      const idx = flat.findIndex(x => x.lesson.id === state.activeLessonId);
+      if (idx !== -1 && idx + 1 < flat.length) {
+        openLesson(flat[idx + 1].lesson.id);
+      } else {
+        closePlayer();
+      }
+    }
+
+    /* =========================================================================
+       CONTEXTUAL SVG VISUALS
+       ========================================================================= */
+    function drawSVG(svgId, titleId, subId, lesson) {
+      const svg = document.getElementById(svgId);
+      const tEl = document.getElementById(titleId);
+      const sEl = document.getElementById(subId);
+      if (!svg) return;
+      const t = lesson.vizType;
+
+      if (t === 'lti_block') {
+        tEl.textContent = 'Diagrama de Bloques';
+        sEl.textContent = lesson.vizParams.label || 'Sistema';
+        svg.innerHTML = `
+          <rect width="640" height="190" fill="#fff"/>
+          <line x1="35" y1="95" x2="170" y2="95" stroke="#1a1a1a" stroke-width="3"/>
+          <polygon points="170,88 186,95 170,102" fill="#1a1a1a"/>
+          <text x="65" y="78" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0055ff">x(t)</text>
+          <rect x="190" y="48" width="260" height="94" fill="#ffcc00" stroke="#1a1a1a" stroke-width="3"/>
+          <text x="320" y="90" text-anchor="middle" font-family="Space Grotesk" font-size="16" font-weight="700">Sistema T[ · ]</text>
+          <text x="320" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="12.5">${lesson.vizParams.label || ''}</text>
+          <line x1="450" y1="95" x2="585" y2="95" stroke="#1a1a1a" stroke-width="3"/>
+          <polygon points="585,88 601,95 585,102" fill="#1a1a1a"/>
+          <text x="515" y="78" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#e63b2e">y(t)</text>
+        `;
+      } else if (t === 'lti_shift') {
+        tEl.textContent = 'Prueba de Invariancia';
+        sEl.textContent = 'T[x(n - n₀)] vs y(n - n₀)';
+        svg.innerHTML = `
+          <rect width="640" height="190" fill="#fff"/>
+          <rect x="24" y="22" width="275" height="58" fill="#eee9e0" stroke="#1a1a1a" stroke-width="2"/>
+          <text x="161" y="46" text-anchor="middle" font-family="Space Grotesk" font-size="13.5" font-weight="700">1. Retardar entrada → Sistema</text>
+          <text x="161" y="66" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#0055ff">T[x(n-n₀)] = (-1)ⁿ x(n-n₀)</text>
+          <rect x="340" y="22" width="275" height="58" fill="#eee9e0" stroke="#1a1a1a" stroke-width="2"/>
+          <text x="477" y="46" text-anchor="middle" font-family="Space Grotesk" font-size="13.5" font-weight="700">2. Sistema → Retardar salida</text>
+          <text x="477" y="66" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#e63b2e">y(n-n₀) = (-1)ⁿ⁻ⁿ⁰ x(n-n₀)</text>
+          <rect x="130" y="110" width="380" height="54" fill="#ffcc00" stroke="#1a1a1a" stroke-width="3"/>
+          <text x="320" y="142" text-anchor="middle" font-family="Space Grotesk" font-size="14.5" font-weight="700">¿Iguales para todo n₀? → NO (Variante)</text>
+        `;
+      } else if (t === 'pulse_train' || t === 'pulse_spectrum') {
+        tEl.textContent = 'Pulso y Espectro Discreto';
+        sEl.textContent = 'Simetría par → solo cosenos';
+        let bars = '';
+        for (let n = -3; n <= 3; n++) {
+          const x = 470 + n * 24;
+          const s = n === 0 ? 1 : Math.abs(Math.sin(n * Math.PI / 2) / (n * Math.PI / 2));
+          const h = Math.round(s * 90);
+          bars += `<line x1="${x}" y1="145" x2="${x}" y2="${145 - h}" stroke="#e63b2e" stroke-width="4"/>`;
+          bars += `<rect x="${x - 3.5}" y="${145 - h - 3.5}" width="7" height="7" fill="#1a1a1a"/>`;
+        }
+        svg.innerHTML = `
+          <rect width="640" height="190" fill="#fff"/>
+          <line x1="25" y1="145" x2="295" y2="145" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="160" y1="28" x2="160" y2="165" stroke="#1a1a1a" stroke-width="2"/>
+          <polyline points="30,145 65,145 65,65 105,65 105,145 140,145 140,65 180,65 180,145 215,145 215,65 255,65 255,145 290,145" fill="none" stroke="#0055ff" stroke-width="3"/>
+          <text x="160" y="20" text-anchor="middle" font-family="Space Grotesk" font-size="13" font-weight="700">f(t) en tiempo</text>
+          <line x1="345" y1="145" x2="595" y2="145" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="470" y1="28" x2="470" y2="165" stroke="#1a1a1a" stroke-width="2"/>
+          ${bars}
+          <text x="470" y="20" text-anchor="middle" font-family="Space Grotesk" font-size="13" font-weight="700">|Cₙ| en nω₀</text>
+        `;
+      } else if (t === 'periodic_wave') {
+        tEl.textContent = 'Señal Periódica Compuesta';
+        sEl.textContent = 'Dominio del tiempo';
+        let d = '';
+        for (let px = 0; px <= 560; px += 4) {
+          const tt = (px / 560) * 4 * Math.PI;
+          const y = 0.55 * Math.sin(tt) + 0.45 * Math.cos(0.75 * tt);
+          d += (px === 0 ? 'M' : 'L') + (40 + px) + ',' + (95 - y * 55).toFixed(1) + ' ';
+        }
+        svg.innerHTML = `
+          <rect width="640" height="190" fill="#fff"/>
+          <line x1="30" y1="95" x2="610" y2="95" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="320" y1="20" x2="320" y2="170" stroke="#1a1a1a" stroke-width="2"/>
+          <path d="${d}" fill="none" stroke="#0055ff" stroke-width="3"/>
+        `;
+      } else if (t === 'sef_polar') {
+        tEl.textContent = 'Simetría del Espectro';
+        sEl.textContent = '|Cₙ| par · θₙ impar';
+        svg.innerHTML = `
+          <rect width="640" height="190" fill="#fff"/>
+          <line x1="30" y1="145" x2="295" y2="145" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="162" y1="28" x2="162" y2="165" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="162" y1="145" x2="162" y2="100" stroke="#e63b2e" stroke-width="4"/>
+          <line x1="202" y1="145" x2="202" y2="55" stroke="#e63b2e" stroke-width="4"/>
+          <line x1="122" y1="145" x2="122" y2="55" stroke="#e63b2e" stroke-width="4"/>
+          <line x1="242" y1="145" x2="242" y2="80" stroke="#e63b2e" stroke-width="4"/>
+          <line x1="82" y1="145" x2="82" y2="80" stroke="#e63b2e" stroke-width="4"/>
+          <text x="162" y="20" text-anchor="middle" font-family="Space Grotesk" font-size="13" font-weight="700">|Cₙ| (Par)</text>
+          <line x1="345" y1="95" x2="610" y2="95" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="477" y1="28" x2="477" y2="165" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="517" y1="95" x2="517" y2="150" stroke="#0055ff" stroke-width="4"/>
+          <line x1="437" y1="95" x2="437" y2="40" stroke="#0055ff" stroke-width="4"/>
+          <line x1="557" y1="95" x2="557" y2="68" stroke="#0055ff" stroke-width="4"/>
+          <line x1="397" y1="95" x2="397" y2="122" stroke="#0055ff" stroke-width="4"/>
+          <text x="477" y="20" text-anchor="middle" font-family="Space Grotesk" font-size="13" font-weight="700">θₙ (Impar)</text>
+        `;
+      } else {
+        tEl.textContent = 'Transformada de Fourier';
+        sEl.textContent = 'Espectro continuo y fase lineal';
+        let p = '';
+        for (let px = 0; px <= 260; px += 3) {
+          const w = ((px - 130) / 130) * 3.5 * Math.PI;
+          const v = Math.abs(w) < 0.01 ? 1 : Math.abs(Math.sin(w) / w);
+          p += (px === 0 ? 'M' : 'L') + (30 + px) + ',' + (150 - v * 100).toFixed(1) + ' ';
+        }
+        svg.innerHTML = `
+          <rect width="640" height="190" fill="#fff"/>
+          <line x1="25" y1="150" x2="295" y2="150" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="160" y1="26" x2="160" y2="168" stroke="#1a1a1a" stroke-width="2"/>
+          <path d="${p}" fill="none" stroke="#e63b2e" stroke-width="3"/>
+          <text x="160" y="19" text-anchor="middle" font-family="Space Grotesk" font-size="13" font-weight="700">|F(ω)| = AD |Sa(ωD/2)|</text>
+          <line x1="345" y1="95" x2="610" y2="95" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="477" y1="26" x2="477" y2="168" stroke="#1a1a1a" stroke-width="2"/>
+          <line x1="365" y1="38" x2="589" y2="152" stroke="#0055ff" stroke-width="3"/>
+          <text x="477" y="19" text-anchor="middle" font-family="Space Grotesk" font-size="13" font-weight="700">Fase θ(ω) = -αω</text>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       INTERACTIVE SPECTRUM LAB
+       ========================================================================= */
+    function updateLab() {
+      const mode = document.getElementById('lab-mode').value;
+      const A = parseFloat(document.getElementById('lab-amp').value);
+      const tau = parseFloat(document.getElementById('lab-tau').value);
+      const perEl = document.getElementById('lab-period');
+      let T = parseFloat(perEl.value);
+      if (T < tau + 0.5) { T = tau + 0.5; perEl.value = String(T); }
+      const t0 = parseFloat(document.getElementById('lab-shift').value);
+
+      perEl.disabled = (mode === 'tf');
+      document.getElementById('val-amp').textContent = A.toFixed(1);
+      document.getElementById('val-tau').textContent = tau.toFixed(2) + ' s';
+      document.getElementById('val-period').textContent = mode === 'tf' ? '∞' : T.toFixed(1) + ' s';
+      document.getElementById('val-shift').textContent = t0.toFixed(2) + ' s';
+
+      const w0 = (2 * Math.PI) / T;
+      const readout = document.getElementById('lab-readout');
+      if (mode === 'sef') {
+        readout.innerHTML = `<strong>Modo SEF (Periódico)</strong><br>$\\omega_0 = ${w0.toFixed(2)}\\text{ rad/s}$ · $C_0 = ${(A * tau / T).toFixed(3)}$<br>Primer cero: $\\omega = ${(2 * Math.PI / tau).toFixed(2)}\\text{ rad/s}$`;
+      } else {
+        readout.innerHTML = `<strong>Modo TF ($T \\to \\infty$)</strong><br>$F(0) = A\\tau = ${(A * tau).toFixed(2)}$<br>Primer cero: $\\omega = ${(2 * Math.PI / tau).toFixed(2)}\\text{ rad/s}$ · Fase $-t_0\\omega$`;
+      }
+      renderMath(readout);
+
+      // Draw Time
+      const svgT = document.getElementById('lab-svg-time');
+      let pts = '';
+      for (let px = 0; px <= 560; px += 2) {
+        const t = -6 + (px / 560) * 12;
+        let on = false;
+        if (mode === 'tf') {
+          on = Math.abs(t - t0) <= tau / 2;
+        } else {
+          let dt = (t - t0) % T;
+          if (dt > T / 2) dt -= T;
+          if (dt < -T / 2) dt += T;
+          on = Math.abs(dt) <= tau / 2;
+        }
+        pts += `${(40 + px).toFixed(1)},${(136 - (on ? A : 0) / 5.5 * 102).toFixed(1)} `;
+      }
+      svgT.innerHTML = `<rect width="640" height="160" fill="#fff"/><line x1="40" y1="136" x2="600" y2="136" stroke="#1a1a1a" stroke-width="2"/><line x1="320" y1="18" x2="320" y2="148" stroke="#1a1a1a" stroke-width="2"/><polyline points="${pts}" fill="none" stroke="#0055ff" stroke-width="3"/>`;
+
+      // Draw Magnitude
+      const svgM = document.getElementById('lab-svg-mag');
+      const maxAmp = mode === 'tf' ? A * tau : (A * tau / T);
+      const norm = maxAmp || 1;
+      const mapY = v => 150 - (v / norm) * 110;
+      let env = '';
+      for (let px = -280; px <= 280; px += 3) {
+        const w = (px / 280) * 14;
+        const u = (w * tau) / 2;
+        const sa = Math.abs(u) < 0.001 ? 1 : Math.abs(Math.sin(u) / u);
+        env += (px === -280 ? 'M' : 'L') + (320 + px) + ',' + mapY(maxAmp * sa).toFixed(1) + ' ';
+      }
+      let lines = '';
+      if (mode === 'sef') {
+        const nMax = Math.floor(14 / w0);
+        for (let n = -nMax; n <= nMax; n++) {
+          const w = n * w0;
+          const u = (w * tau) / 2;
+          const sa = Math.abs(u) < 0.001 ? 1 : Math.abs(Math.sin(u) / u);
+          const x = 320 + (w / 14) * 280;
+          const y = mapY(maxAmp * sa);
+          lines += `<line x1="${x.toFixed(1)}" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e63b2e" stroke-width="3.5"/><rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" fill="#1a1a1a"/>`;
+        }
+      }
+      svgM.innerHTML = `<rect width="640" height="180" fill="#fff"/><line x1="40" y1="150" x2="600" y2="150" stroke="#1a1a1a" stroke-width="2"/><line x1="320" y1="18" x2="320" y2="164" stroke="#1a1a1a" stroke-width="2"/><path d="${env}" fill="none" stroke="${mode === 'tf' ? '#e63b2e' : '#a7a096'}" stroke-width="${mode === 'tf' ? 3 : 2}" ${mode === 'tf' ? '' : 'stroke-dasharray="5,4"'}/>${lines}`;
+
+      // Draw Phase
+      const svgP = document.getElementById('lab-svg-phase');
+      const wrap = a => {
+        let r = ((a + Math.PI) % (2 * Math.PI));
+        if (r < 0) r += 2 * Math.PI;
+        return r - Math.PI;
+      };
+      let phMarks = '';
+      if (mode === 'sef') {
+        const nMax = Math.floor(14 / w0);
+        for (let n = -nMax; n <= nMax; n++) {
+          const w = n * w0;
+          const u = (w * tau) / 2;
+          const s = Math.abs(u) < 0.001 ? 1 : Math.sin(u) / u;
+          const b = s < -0.0001 ? (w >= 0 ? Math.PI : -Math.PI) : 0;
+          const ph = Math.abs(s) < 0.0001 ? 0 : wrap(b - w * t0);
+          const x = 320 + (w / 14) * 280;
+          const y = 75 - (ph / Math.PI) * 50;
+          phMarks += `<line x1="${x.toFixed(1)}" y1="75" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0055ff" stroke-width="3"/><rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" fill="#1a1a1a"/>`;
+        }
+      } else {
+        for (let px = -280; px <= 280; px += 4) {
+          const w = (px / 280) * 14;
+          const u = (w * tau) / 2;
+          const s = Math.abs(u) < 0.001 ? 1 : Math.sin(u) / u;
+          const b = s < -0.0001 ? (w >= 0 ? Math.PI : -Math.PI) : 0;
+          const ph = wrap(b - w * t0);
+          const y = 75 - (ph / Math.PI) * 50;
+          phMarks += `<rect x="${(320 + px - 1.5).toFixed(1)}" y="${(y - 1.5).toFixed(1)}" width="3" height="3" fill="#0055ff"/>`;
+        }
+      }
+      svgP.innerHTML = `<rect width="640" height="150" fill="#fff"/><line x1="40" y1="75" x2="600" y2="75" stroke="#1a1a1a" stroke-width="2"/><line x1="320" y1="15" x2="320" y2="136" stroke="#1a1a1a" stroke-width="2"/><text x="12" y="29" font-family="IBM Plex Mono" font-size="11">+π</text><text x="12" y="130" font-family="IBM Plex Mono" font-size="11">-π</text>${phMarks}`;
+    }
+
+    /* =========================================================================
+       GLOSSARY & REFERENCE
+       ========================================================================= */
+    function switchRefSub(sub) {
+      document.getElementById('ref-formulas').classList.toggle('hidden', sub !== 'formulas');
+      document.getElementById('ref-glossary').classList.toggle('hidden', sub !== 'glossary');
+      document.getElementById('btn-ref-formulas').classList.toggle('btn-primary', sub === 'formulas');
+      document.getElementById('btn-ref-glossary').classList.toggle('btn-primary', sub === 'glossary');
+      if (sub === 'glossary') renderGlossary();
+      renderMath(document.getElementById('tab-referencia'));
+    }
+
+    function renderGlossary() {
+      filterGlossary();
+    }
+
+    function filterGlossary() {
+      const q = (document.getElementById('glossary-search').value || '').toLowerCase().trim();
+      const items = GLOSSARY.filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+      document.getElementById('glossary-list').innerHTML = items.map(g => `
+        <div class="glossary-item">
+          <div class="glossary-term">${g.term}</div>
+          <div style="font-size:0.9rem;">${g.def}</div>
+        </div>
+      `).join('') || '<p style="margin:0;">Sin coincidencias.</p>';
+    }
+
+    /* =========================================================================
+       BOOT
+       ========================================================================= */
+    function renderAll() {
+      renderHUD();
+      renderUnits();
+      if (state.activeLessonId) {
+        document.getElementById('subview-path').classList.add('hidden');
+        document.getElementById('subview-player').classList.remove('hidden');
+        renderPlayer();
+      } else {
+        document.getElementById('subview-player').classList.add('hidden');
+        document.getElementById('subview-path').classList.remove('hidden');
+      }
+      switchTab(state.tab || 'aprender');
+      updateLab();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+      setTimeout(() => renderMath(document.body), 250);
+    });
+  </script>
+</body>
+</html>
